@@ -691,7 +691,7 @@ test("Ads & WhatsApp settings save separately, preserve payment settings and cac
   assert.match(config.body.advertisement.imageUrl, /\?v=/);
   const adPoster = await request(app).get(config.body.advertisement.imageUrl).expect(200);
   assert.equal(adPoster.headers["content-type"], "image/png");
-  assert.match(adPoster.headers["cache-control"], /public, max-age=60/);
+  assert.match(adPoster.headers["cache-control"], /public, max-age=31536000, s-maxage=31536000, immutable/);
 
   await admin
     .put("/api/admin/settings")
