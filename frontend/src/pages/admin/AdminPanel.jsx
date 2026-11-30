@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { LayoutDashboard, Users, Settings2, ShieldCheck } from "lucide-react";
+import { LayoutDashboard, Users, Settings2, ShieldCheck, Megaphone } from "lucide-react";
 
 import { Loading } from "../../components/common/Loading";
 
@@ -8,6 +8,7 @@ import { useApp } from "../../hooks/useApp";
 import { Login } from "../Login";
 import { Players } from "../../components/admin/Players";
 import { AdminSettings } from "../../components/admin/AdminSettings";
+import { AdminCommunication } from "../../components/admin/AdminCommunication";
 import { AdminOverview } from "../../components/admin/AdminOverview";
 
 export function AdminPanel() {
@@ -48,11 +49,19 @@ export function AdminPanel() {
         >
           <Settings2 size={18} /> Payment & settings
         </button>
+        <button
+          className={tab === "communication" ? "active" : ""}
+          onClick={() => setTab("communication")}
+        >
+          <Megaphone size={18} /> Ads & WhatsApp
+        </button>
       </div>
       {tab === "overview" ? (
         <AdminOverview />
       ) : tab === "players" ? (
         <Players />
+      ) : tab === "communication" ? (
+        <AdminCommunication />
       ) : (
         <AdminSettings />
       )}

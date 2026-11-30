@@ -6,6 +6,7 @@ export function createTournamentRouter(context) {
   const router = Router();
   const controller = createTournamentController(context);
   router.get("/config", controller.getConfig);
+  router.get("/advertisement/image", controller.getAdvertisementImage);
   router.get(
     "/payment/qr",
     createQrLimiter(context.env),

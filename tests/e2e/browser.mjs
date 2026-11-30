@@ -58,7 +58,13 @@ try {
       before: style.transform,
     };
   });
-  await page.waitForTimeout(120);
+  await page.waitForFunction(
+    (before) =>
+      getComputedStyle(document.querySelector(".ticker-track")).transform !==
+      before,
+    tickerAnimation.before,
+    { timeout: 3000 },
+  );
   assert.equal(tickerAnimation.name, "ticker-scroll");
   assert.equal(tickerAnimation.duration, "32s");
   assert.notEqual(
@@ -392,7 +398,7 @@ try {
   await admin.locator("#upiId").fill("");
   await admin.getByRole("button", { name: "Save settings" }).click();
   await admin
-    .getByText("Payment and registration settings saved.", { exact: true })
+    .getByText("Payment, registration and auction settings were saved.", { exact: true })
     .waitFor();
   assert.equal(Boolean((await Settings.findById("tournament")).qrFileId), true);
   const newcomer = await browser.newContext({

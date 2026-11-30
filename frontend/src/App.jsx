@@ -5,6 +5,7 @@ import { AppRoutes } from "./routes/AppRoutes";
 import { useApp } from "./hooks/useApp";
 import { Alert } from "./components/common/Alert";
 import { ConnectionScreen } from "./components/common/ConnectionScreen";
+import { AdvertisementDialog } from "./components/common/AdvertisementDialog";
 
 export function App() {
   const { authError } = useApp();
@@ -24,6 +25,7 @@ export function App() {
       </main>
       <Footer />
       <ConnectionScreen />
+      <AdvertisementDialog />
     </>
   );
 }

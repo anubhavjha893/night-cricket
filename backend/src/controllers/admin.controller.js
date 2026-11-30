@@ -127,7 +127,7 @@ export async function listPlayers(req, res) {
     );
   const [players, total, groups] = await Promise.all([
     Player.find(filter)
-      .select("name phone registrationId roles status createdAt")
+      .select("name phone registrationId roles status createdAt playerPhotoId")
       .sort({ name: 1, _id: 1 })
       .skip((page - 1) * 20)
       .limit(20)

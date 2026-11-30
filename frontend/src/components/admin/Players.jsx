@@ -8,8 +8,12 @@ import {
   RefreshCw,
   ShieldCheck,
   MessageCircle,
+  Send as SendIcon,
 } from "lucide-react";
 import { api } from "../../services/api";
+import { useApp } from "../../hooks/useApp";
+import { formatWhatsAppNumber, personalizeWhatsAppMessage } from "../../utils/whatsapp";
+import { privatePhotoResponse } from "../../services/directUpload";
 import { Alert } from "../../components/common/Alert";
 
 import { Loading } from "../../components/common/Loading";
@@ -18,7 +22,49 @@ import { StatusBadge } from "../../components/common/StatusBadge";
 import { PlayerReview } from "./PlayerReview";
 import { WhatsAppMessageDialog } from "./WhatsAppMessageDialog";
 
+function PlayerAvatar({ player }) {
+  const [photoUrl, setPhotoUrl] = useState("");
+
+  useEffect(() => {
+    if (!player.playerPhotoId) return;
+    const controller = new AbortController();
+    let objectUrl;
+    setPhotoUrl("");
+    privatePhotoResponse(
+      player.playerPhotoId,
+      AbortSignal.any([controller.signal, AbortSignal.timeout(15000)]),
+    )
+      .then((response) => {
+        if (!response.ok) throw new Error("Player photo unavailable");
+        return response.blob();
+      })
+      .then((blob) => {
+        if (controller.signal.aborted) return;
+        objectUrl = URL.createObjectURL(blob);
+        setPhotoUrl(objectUrl);
+      })
+      .catch(() => {});
+    return () => {
+      controller.abort();
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [player.playerPhotoId]);
+
+  const initials = player.name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("");
+
+  return (
+    <span className="player-avatar">
+      {photoUrl ? <img src={photoUrl} alt={`${player.name} profile`} /> : initials}
+    </span>
+  );
+}
+
 export function Players() {
+  const { config } = useApp();
   const [result, setResult] = useState(null);
   const [status, setStatus] = useState("pending");
   const [search, setSearch] = useState("");
@@ -28,7 +74,51 @@ export function Players() {
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
   const [whatsappContact, setWhatsappContact] = useState(null);
+  const [communicationSettings, setCommunicationSettings] = useState(null);
   const closeWhatsApp = useCallback(() => setWhatsappContact(null), []);
+  useEffect(() => {
+    const controller = new AbortController();
+    api("/admin/communication", { signal: controller.signal })
+      .then(setCommunicationSettings)
+      .catch((problem) => {
+        if (!controller.signal.aborted) setError(problem.message);
+      });
+    return () => controller.abort();
+  }, []);
+  function sendCustomText(player) {
+    const template = String(communicationSettings?.whatsappMessage || "").trim();
+    if (!communicationSettings) {
+      setError("Custom WhatsApp text is still loading. Please try again.");
+      return;
+    }
+    if (!template) {
+      setError("Set and save a custom text in the Ads & WhatsApp tab first.");
+      return;
+    }
+    try {
+      const number = formatWhatsAppNumber(player.phone);
+      const message = personalizeWhatsAppMessage(template, {
+        name: player.name,
+        playerName: player.name,
+        tournamentName: config.name,
+        season: config.season,
+        venue: config.venue,
+        registrationLink: `${window.location.origin}/#/register`,
+      }).trim();
+      if (!message) {
+        setError("The saved WhatsApp text is empty after replacing its placeholders.");
+        return;
+      }
+      setError("");
+      window.open(
+        `https://wa.me/${number}?text=${encodeURIComponent(message)}`,
+        "_blank",
+        "noopener,noreferrer",
+      );
+    } catch (problem) {
+      setError(problem.message);
+    }
+  }
   useEffect(() => {
     const controller = new AbortController();
     const timer = setTimeout(async () => {
@@ -150,13 +240,7 @@ export function Players() {
                   onClick={() => setSelected(player._id)}
                   key={player._id}
                 >
-                  <span className="player-avatar">
-                    {player.name
-                      .split(/\s+/)
-                      .slice(0, 2)
-                      .map((word) => word[0])
-                      .join("")}
-                  </span>
+                  <PlayerAvatar player={player} />
                   <div className="player-row-name">
                     <button
                       type="button"
@@ -177,6 +261,17 @@ export function Players() {
                         }}
                       >
                         <MessageCircle size={15} /> WhatsApp
+                      </button>
+                      <button
+                        type="button"
+                        className="whatsapp-row-button"
+                        aria-label={`Send saved WhatsApp text to ${player.name}`}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          sendCustomText(player);
+                        }}
+                      >
+                        <SendIcon size={15} /> Send
                       </button>
                     </div>
                     <small>{player.roles.join(" / ")}</small>

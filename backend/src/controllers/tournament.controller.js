@@ -28,6 +28,13 @@ export function createTournamentController({ now }) {
         qrUrl: settings.qrFileId || settings.upiId ? "/api/payment/qr" : null,
         amount: tournament.fee,
       },
+      advertisement: {
+        enabled: Boolean(settings.advertisementEnabled && settings.advertisementPosterId),
+        delaySeconds: settings.advertisementDelaySeconds ?? 5,
+        imageUrl: settings.advertisementEnabled && settings.advertisementPosterId
+          ? `/api/advertisement/image?v=${encodeURIComponent(settings.updatedAt?.getTime?.() || "current")}`
+          : null,
+      },
     });
   }
 
@@ -47,5 +54,14 @@ export function createTournamentController({ now }) {
     res.type("png").send(png);
   }
 
-  return { getConfig, getPaymentQr };
+  async function getAdvertisementImage(req, res) {
+    const settings = await Settings.findById("tournament");
+    if (!settings?.advertisementEnabled || !settings.advertisementPosterId) return res.sendStatus(404);
+    res.set("X-Content-Type-Options", "nosniff");
+    return sendImage(settings.advertisementPosterId, res, {
+      cacheControl: "public, max-age=60, s-maxage=60",
+    });
+  }
+
+  return { getConfig, getPaymentQr, getAdvertisementImage };
 }

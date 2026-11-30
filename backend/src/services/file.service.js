@@ -51,16 +51,16 @@ export async function deleteImage(id, env = process.env) {
       .catch(() => {});
 }
 
-export async function sendImage(id, res) {
+export async function sendImage(id, res, { cacheControl = "private, no-store" } = {}) {
   const objectId = new mongoose.Types.ObjectId(String(id));
-  if (await delivery(objectId,res)) return;
+  if (await delivery(objectId, res, cacheControl)) return;
   const [file] = await fileBucket().find({ _id: objectId }).toArray();
   if (file?.remoteAsset) return file;
   if (!file) return res.status(404).json({ message: "Image not found." });
   res.set({
     "Content-Type": file.metadata.contentType,
     "Content-Length": String(file.length),
-    "Cache-Control": "private, no-store",
+    "Cache-Control": cacheControl,
     "X-Content-Type-Options": "nosniff",
     "Content-Disposition": `inline; filename="${file.filename}"`,
   });

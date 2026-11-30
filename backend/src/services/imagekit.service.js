@@ -112,7 +112,7 @@ export async function removeRemote(id, env) {
   if (result.ok || result.status === 404) await assets().deleteOne({ _id: id });
   return true;
 }
-export async function delivery(id, res) {
+export async function delivery(id, res, cacheControl = "private, no-store") {
   const env = res.app.locals.mediaEnv;
   const asset = await assets().findOne({ _id: id });
   if (!asset) return false;
@@ -129,7 +129,7 @@ export async function delivery(id, res) {
     expiry +
     "&ik-s=" +
     signature;
-  res.set("Cache-Control", "private, no-store");
+  res.set("Cache-Control", cacheControl);
   if (res.req.query.delivery === "url") res.json({ url });
   else res.redirect(302, url);
   return true;

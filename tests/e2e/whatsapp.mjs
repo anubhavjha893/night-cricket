@@ -79,8 +79,13 @@ try {
     viewport: { width: 1440, height: 1000 },
   });
   let chatNavigations = 0;
+  let nextChatUrlResolver = null;
   await context.route("https://wa.me/**", async (route) => {
     chatNavigations++;
+    if (nextChatUrlResolver) {
+      nextChatUrlResolver(route.request().url());
+      nextChatUrlResolver = null;
+    }
     await route.fulfill({
       contentType: "text/html",
       body: "<title>WhatsApp test stub</title><p>Synthetic chat only. No message sent.</p>",
@@ -149,12 +154,19 @@ try {
     .getByRole("button", { name: "Save settings", exact: true })
     .click();
   await page
-    .getByText("Payment and registration settings saved.", { exact: true })
+    .getByText("Payment, registration and auction settings were saved.", { exact: true })
     .waitFor();
   assert.equal(
     (await Settings.findById("tournament")).auctionDate,
     "2026-12-23",
   );
+  await page.getByRole("button", { name: "Ads & WhatsApp", exact: true }).click();
+  await page.getByRole("heading", { name: "Ads & WhatsApp", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Website advertisement", exact: true }).waitFor();
+  await page.getByRole("button", { name: "Use this tournament announcement", exact: true }).click();
+  assert.match(await page.locator("#whatsappMessage").inputValue(), /Namaste \{\{name\}\}/);
+  await page.getByRole("button", { name: "Save Ads & WhatsApp", exact: true }).click();
+  await page.getByText("Ads & WhatsApp settings were saved.", { exact: true }).waitFor();
   await page
     .getByRole("button", { name: "Player registrations", exact: true })
     .click();
@@ -324,6 +336,25 @@ try {
   assert.equal(chatNavigations, 1);
   await pass(
     "Successful rejection offers matching correction message; skip keeps saved rejection and sends nothing",
+  );
+  await page.locator(".stat-card.approved").click();
+  const customChatUrl = new Promise((resolve) => {
+    nextChatUrlResolver = resolve;
+  });
+  await page
+    .getByRole("button", {
+      name: "Send saved WhatsApp text to Asha Approval Player",
+      exact: true,
+    })
+    .click();
+  const customSendUrl = new URL(await customChatUrl);
+  assert.equal(customSendUrl.pathname, "/919876543210");
+  const customMessage = customSendUrl.searchParams.get("text");
+  assert.match(customMessage, /^Namaste Asha Approval Player,/);
+  assert.ok(customMessage.includes(`${origin}/#/register`));
+  assert.equal(chatNavigations, 2);
+  await pass(
+    "Ads & WhatsApp tab renders, saves placeholders and Send opens the selected player's number with personalized text",
   );
   assert.deepEqual(errors, []);
   await writeFile(

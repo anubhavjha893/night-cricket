@@ -13,6 +13,10 @@ import {
 } from "../controllers/settings.controller.js";
 import { requireAdmin } from "../middleware/auth.middleware.js";
 import { upload } from "../middleware/upload.middleware.js";
+import {
+  getCommunicationSettings,
+  updateCommunicationSettings,
+} from "../controllers/communication.controller.js";
 import { boundedUpload } from "../middleware/registration.middleware.js";
 import {
   createSearchLimiter,
@@ -42,6 +46,17 @@ export function createAdminRouter({
   router.get("/players/:id", getPlayerDetails);
   router.patch("/players/:id/decision", reviewPlayer);
   router.get("/settings", getSettings);
+  router.get("/communication", getCommunicationSettings);
+  router.put(
+    "/communication",
+    createFileLimiter(env),
+    boundedUpload,
+    workGate,
+    upload.fields([
+      { name: "advertisementPoster", maxCount: 1 },
+    ]),
+    runWork(updateCommunicationSettings),
+  );
   router.put(
     "/settings",
     createFileLimiter(env),

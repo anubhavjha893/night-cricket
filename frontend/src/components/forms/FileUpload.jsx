@@ -77,7 +77,9 @@ export function FileUpload({
       <small id={`${id}-help`}>
         {portrait
           ? "Use a recent photograph with your face clearly visible."
-          : "Make sure the payment amount, date and recipient are readable."}
+          : /poster|advertisement/i.test(label)
+            ? "Choose a clear JPG, PNG or WebP poster image."
+            : "Make sure the payment amount, date and recipient are readable."}
       </small>
       {error && <span className="field-error">{error}</span>}
     </div>

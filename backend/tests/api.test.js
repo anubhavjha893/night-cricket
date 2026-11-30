@@ -411,6 +411,8 @@ test("admin list is alphabetic, filterable and paginated; search treats regex ch
     .get("/api/admin/players?status=pending&page=1")
     .expect(200);
   assert.ok(body.players.every((p) => p.status === "pending"));
+  assert.ok(body.players.length > 0);
+  assert.ok(body.players.every((p) => p.playerPhotoId));
   assert.ok(body.players.length <= 20);
   assert.ok(body.counts.approved >= 1);
   assert.ok(body.counts.rejected >= 1);
@@ -664,4 +666,40 @@ test("admin can update the payment QR and registration availability; cross-origi
     .expect(200);
   const settings = await Settings.findById("tournament");
   assert.equal(settings.qrFileId, undefined);
+});
+
+test("Ads & WhatsApp settings save separately, preserve payment settings and cache versioned ad images", async () => {
+  await admin
+    .put("/api/admin/communication")
+    .field("whatsappMessage", "Hello from the custom send button.")
+    .field("advertisementEnabled", "true")
+    .field("advertisementDelaySeconds", "10")
+    .field("removeAdvertisementPoster", "false")
+    .attach("advertisementPoster", png, "advertisement.png")
+    .expect(200);
+
+  const communication = await admin.get("/api/admin/communication").expect(200);
+  assert.equal(communication.body.whatsappMessage, "Hello from the custom send button.");
+  assert.equal(communication.body.whatsappPosterId, undefined);
+  assert.ok(communication.body.advertisementPosterId);
+  assert.equal(communication.body.advertisementEnabled, true);
+  assert.equal(communication.body.advertisementDelaySeconds, 10);
+
+  const config = await request(app).get("/api/config").expect(200);
+  assert.equal(config.body.advertisement.enabled, true);
+  assert.match(config.body.advertisement.imageUrl, /\?v=/);
+  const adPoster = await request(app).get(config.body.advertisement.imageUrl).expect(200);
+  assert.equal(adPoster.headers["content-type"], "image/png");
+  assert.match(adPoster.headers["cache-control"], /public, max-age=60/);
+
+  await admin
+    .put("/api/admin/settings")
+    .field("payeeName", "Updated Tournament Payee")
+    .field("upiId", "updated@bank")
+    .field("registrationMode", "scheduled")
+    .field("removeQr", "false")
+    .expect(200);
+  const afterPaymentSave = await admin.get("/api/admin/communication").expect(200);
+  assert.equal(afterPaymentSave.body.whatsappMessage, "Hello from the custom send button.");
+  assert.equal(String(afterPaymentSave.body.advertisementPosterId), String(communication.body.advertisementPosterId));
 });

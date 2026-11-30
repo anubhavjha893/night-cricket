@@ -8,6 +8,7 @@ import { Loading } from "../../components/common/Loading";
 import { useApp } from "../../hooks/useApp";
 import { Field } from "../../components/forms/Field";
 import { FileUpload } from "../../components/forms/FileUpload";
+import { SaveFeedback } from "../common/SaveFeedback";
 
 export function AdminSettings() {
   const { refreshConfig } = useApp();
@@ -15,7 +16,7 @@ export function AdminSettings() {
   const [qr, setQr] = useState(null);
   const [removeQr, setRemoveQr] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [feedback, setFeedback] = useState(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     api("/admin/settings")
@@ -28,7 +29,7 @@ export function AdminSettings() {
     event.preventDefault();
     setBusy(true);
     setError("");
-    setSuccess("");
+    setFeedback(null);
     try {
       const body = new FormData();
       ["payeeName", "upiId", "registrationMode"].forEach((key) =>
@@ -41,16 +42,18 @@ export function AdminSettings() {
       setSettings(result.settings);
       setQr(null);
       setRemoveQr(false);
-      setSuccess("Payment and registration settings saved.");
+      setFeedback({ tone: "success", message: "Payment, registration and auction settings were saved." });
       await refreshConfig();
     } catch (error) {
       setError(error.errors?.auctionDate?.[0] || error.message);
+      setFeedback({ tone: "error", message: error.errors?.auctionDate?.[0] || error.message });
     } finally {
       setBusy(false);
     }
   }
   return (
     <div className="settings-layout">
+      <SaveFeedback feedback={feedback} onClose={() => setFeedback(null)} />
       <div className="panel settings-panel">
         <h2>
           <Settings2 size={22} /> Payment, registration & auction settings
@@ -60,7 +63,6 @@ export function AdminSettings() {
           payment step.
         </p>
         {error && <Alert>{error}</Alert>}
-        {success && <Alert tone="success">{success}</Alert>}
         {!settings ? (
           !error && <Loading />
         ) : (

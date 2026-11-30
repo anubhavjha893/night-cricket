@@ -1,0 +1,48 @@
+.save-feedback {
+  position: fixed;
+  z-index: 1500;
+  top: max(18px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  width: min(440px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid #5f9f70;
+  border-radius: 14px;
+  color: #edf8ee;
+  background: #183322;
+  box-shadow: 0 14px 44px rgb(0 0 0 / 36%);
+  animation: save-feedback-in 180ms ease-out;
+}
+
+.save-feedback.error {
+  border-color: #d96b67;
+  background: #401f20;
+}
+
+.save-feedback > svg { margin-top: 2px; }
+.save-feedback > div { display: grid; gap: 4px; }
+.save-feedback strong { font-size: 14px; }
+.save-feedback span { font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.save-feedback button {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  color: inherit;
+  background: transparent;
+}
+.save-feedback button:hover { background: rgb(255 255 255 / 12%); }
+
+@keyframes save-feedback-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .save-feedback { animation: none; }
+}
