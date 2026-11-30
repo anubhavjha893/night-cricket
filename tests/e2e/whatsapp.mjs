@@ -164,7 +164,9 @@ try {
   await page.getByRole("heading", { name: "Ads & WhatsApp", exact: true }).waitFor();
   await page.getByRole("heading", { name: "Website advertisement", exact: true }).waitFor();
   await page.getByRole("button", { name: "Use this tournament announcement", exact: true }).click();
-  assert.match(await page.locator("#whatsappMessage").inputValue(), /Namaste \{\{name\}\}/);
+  const announcementTemplate = await page.locator("#whatsappMessage").inputValue();
+  assert.match(announcementTemplate, /Namaste \{\{playerName\}\}/);
+  assert.ok(announcementTemplate.includes("\u{1F3CF}"));
   await page.getByRole("button", { name: "Save Ads & WhatsApp", exact: true }).click();
   await page.getByText("Ads & WhatsApp settings were saved.", { exact: true }).waitFor();
   await page
@@ -352,6 +354,8 @@ try {
   const customMessage = customSendUrl.searchParams.get("text");
   assert.match(customMessage, /^Namaste Asha Approval Player,/);
   assert.ok(customMessage.includes(`${origin}/#/register`));
+  assert.ok(customMessage.includes("\u{1F3CF}"));
+  assert.ok(customMessage.includes("\u{1F4E2}"));
   assert.equal(chatNavigations, 2);
   await pass(
     "Ads & WhatsApp tab renders, saves placeholders and Send opens the selected player's number with personalized text",

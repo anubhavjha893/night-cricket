@@ -8,22 +8,25 @@ import { Field } from "../forms/Field";
 import { FileUpload } from "../forms/FileUpload";
 import { SaveFeedback } from "../common/SaveFeedback";
 
-const ANNOUNCEMENT_TEMPLATE = `Namaste {{name}},
+const ANNOUNCEMENT_TEMPLATE = `Namaste {{playerName}},
 
-Urmila Gupta Memorial Cricket Tournament — Season 2 ka Mega Auction 25 December ko Tenughat Panchayat Bhawan mein aayojit kiya jayega.
+\u{1F3CF} *Urmila Gupta Memorial Cricket Tournament \u{2014} Season 2*
 
-Tournament ka aayojan Golden Jubilee Ground, Tenughat mein hoga.
+\u{1F4E2} *Mega Auction:* 25 December
+\u{1F4CD} *Auction Venue:* Tenughat Panchayat Bhawan
+\u{1F3DF}\u{FE0F} *Tournament Venue:* Golden Jubilee Ground, Tenughat
+\u{1F4C5} *Registration Last Date:* 2 December
 
-Player registration ki antim tithi 2 December hai. Sabhi ichhuk khiladiyon se nivedan hai ki jald se jald apna registration complete kar lein. Slots full hone ke baad committee zimmedar nahi hogi.
+\u{26A0}\u{FE0F} *Mahattvapurna Suchna:* Jald se jald apna registration complete karein. Slots full hone ke baad committee zimmedar nahi hogi.
 
-Registration Link:
+\u{1F517} *Register Now:*
 {{registrationLink}}
 
-Registration, auction ya kisi bhi anya samasya se sambandhit sahayata ke liye WhatsApp par sampark karein: 8825170314.
+\u{1F4F2} *WhatsApp Support:* 8825170314
 
-Kripya is announcement ko apne cricket premi doston ke saath bhi share karein.
+Kripya is announcement ko apne cricket premi doston ke saath share karein.
 
-— Tournament Organising Committee`;
+\u{2014} Tournament Organising Committee`;
 
 export function AdminCommunication() {
   const { refreshConfig } = useApp();
@@ -90,6 +93,7 @@ export function AdminCommunication() {
               <Field id="whatsappMessage" label="Message text (optional)">
                 <textarea id="whatsappMessage" value={settings.whatsappMessage || ""} onChange={set("whatsappMessage")} maxLength={3000} rows={5} placeholder="Enter the text for the custom Send button." />
               </Field>
+              {settings.whatsappMessage?.includes("\uFFFD") && <Alert>The saved message contains a damaged character. Use the tournament announcement below, or replace that character, then save again.</Alert>}
               <button type="button" className="button button-secondary" onClick={() => setSettings((previous) => ({ ...previous, whatsappMessage: ANNOUNCEMENT_TEMPLATE }))}>Use this tournament announcement</button>
               <small className="small-note">Dynamic placeholders: <code>{"{{name}}"}</code>/<code>{"{{playerName}}"}</code>, <code>{"{{tournamentName}}"}</code>, <code>{"{{season}}"}</code>, <code>{"{{venue}}"}</code>, <code>{"{{registrationLink}}"}</code>. They are replaced when you click Send. Edit this text and save any time; keep placeholders you want personalized.</small>
             </section>

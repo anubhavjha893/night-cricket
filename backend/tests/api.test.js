@@ -669,9 +669,10 @@ test("admin can update the payment QR and registration availability; cross-origi
 });
 
 test("Ads & WhatsApp settings save separately, preserve payment settings and cache versioned ad images", async () => {
+  const customMessage = `Hello from the custom send button: \u{1F3CF} \u{1F4E2}`;
   await admin
     .put("/api/admin/communication")
-    .field("whatsappMessage", "Hello from the custom send button.")
+    .field("whatsappMessage", customMessage)
     .field("advertisementEnabled", "true")
     .field("advertisementDelaySeconds", "10")
     .field("removeAdvertisementPoster", "false")
@@ -679,7 +680,7 @@ test("Ads & WhatsApp settings save separately, preserve payment settings and cac
     .expect(200);
 
   const communication = await admin.get("/api/admin/communication").expect(200);
-  assert.equal(communication.body.whatsappMessage, "Hello from the custom send button.");
+  assert.equal(communication.body.whatsappMessage, customMessage);
   assert.equal(communication.body.whatsappPosterId, undefined);
   assert.ok(communication.body.advertisementPosterId);
   assert.equal(communication.body.advertisementEnabled, true);
@@ -700,6 +701,6 @@ test("Ads & WhatsApp settings save separately, preserve payment settings and cac
     .field("removeQr", "false")
     .expect(200);
   const afterPaymentSave = await admin.get("/api/admin/communication").expect(200);
-  assert.equal(afterPaymentSave.body.whatsappMessage, "Hello from the custom send button.");
+  assert.equal(afterPaymentSave.body.whatsappMessage, customMessage);
   assert.equal(String(afterPaymentSave.body.advertisementPosterId), String(communication.body.advertisementPosterId));
 });

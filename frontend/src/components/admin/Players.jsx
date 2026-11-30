@@ -95,6 +95,10 @@ export function Players() {
       setError("Set and save a custom text in the Ads & WhatsApp tab first.");
       return;
     }
+    if (template.includes("\uFFFD")) {
+      setError("The saved custom text contains damaged characters. Fix it in the Ads & WhatsApp tab before sending.");
+      return;
+    }
     try {
       const number = formatWhatsAppNumber(player.phone);
       const message = personalizeWhatsAppMessage(template, {
