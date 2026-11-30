@@ -7,6 +7,7 @@ import { Loading } from "../common/Loading";
 import { Field } from "../forms/Field";
 import { FileUpload } from "../forms/FileUpload";
 import { SaveFeedback } from "../common/SaveFeedback";
+import { optimizePosterImage } from "../../utils/optimizePosterImage";
 
 const ANNOUNCEMENT_TEMPLATE = `Namaste {{playerName}},
 
@@ -62,7 +63,8 @@ export function AdminCommunication() {
       body.append("advertisementEnabled", String(Boolean(settings.advertisementEnabled)));
       body.append("advertisementDelaySeconds", String(settings.advertisementDelaySeconds ?? 5));
       body.append("removeAdvertisementPoster", String(removeAdvertisementPoster));
-      if (advertisementPoster) body.append("advertisementPoster", advertisementPoster);
+      if (advertisementPoster)
+        body.append("advertisementPoster", await optimizePosterImage(advertisementPoster));
 
       const result = await api("/admin/communication", { method: "PUT", body });
       setSettings(result.settings);

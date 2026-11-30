@@ -59,7 +59,7 @@ export function createTournamentController({ now }) {
     if (!settings?.advertisementEnabled || !settings.advertisementPosterId) return res.sendStatus(404);
     res.set("X-Content-Type-Options", "nosniff");
     return sendImage(settings.advertisementPosterId, res, {
-      cacheControl: "public, max-age=60, s-maxage=60",
+      cacheControl: "public, max-age=31536000, s-maxage=31536000, immutable",
     });
   }
 

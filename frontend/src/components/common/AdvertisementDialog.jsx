@@ -13,8 +13,15 @@ export function AdvertisementDialog() {
   useEffect(() => {
     if (configLoading || shown.current || !ad?.enabled || !ad.imageUrl) return;
     shown.current = true;
+    const imageUrl = `${API_BASE}${ad.imageUrl}`;
+    const imageWarmup = new Image();
+    imageWarmup.decoding = "async";
+    imageWarmup.src = imageUrl;
     const timer = setTimeout(() => setOpen(true), Math.max(0, Number(ad.delaySeconds) || 0) * 1000);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      imageWarmup.src = "";
+    };
   }, [configLoading, ad?.enabled, ad?.imageUrl, ad?.delaySeconds]);
 
   if (!open || !ad?.imageUrl) return null;
@@ -22,7 +29,7 @@ export function AdvertisementDialog() {
     <div className="advertisement-overlay" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false); }}>
       <section className="advertisement-card" role="dialog" aria-modal="true" aria-label="Advertisement">
         <button type="button" className="advertisement-close" aria-label="Close advertisement" onClick={() => setOpen(false)}><X size={22} /></button>
-        <img src={`${API_BASE}${ad.imageUrl}`} alt="Advertisement" />
+        <img src={`${API_BASE}${ad.imageUrl}`} alt="Advertisement" loading="eager" decoding="async" />
       </section>
     </div>
   );
