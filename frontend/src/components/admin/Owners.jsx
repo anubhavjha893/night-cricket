@@ -465,6 +465,7 @@ export function Owners() {
                     <OwnerAvatar owner={owner} />
                     <span className="owner-row-info">
                       <strong>{owner.name}</strong>
+                      {owner.teamName && <small>{owner.teamName}</small>}
                       <small>{owner.phone}</small>
                       <small className="owner-registration-ref">
                         {owner.registrationId} · {formatDate(owner.createdAt)}
@@ -553,6 +554,7 @@ export function Owners() {
                   <div className="owner-review-identity">
                     <OwnerStatus status={selected.status} />
                     <h3>{selected.name}</h3>
+                    {selected.teamName && <p>{selected.teamName}</p>}
                     <p>{selected.registrationId}</p>
                   </div>
                 </div>

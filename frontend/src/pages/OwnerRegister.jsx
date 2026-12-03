@@ -77,6 +77,7 @@ export function OwnerRegister() {
     setReceipt({
       registrationId: result.registrationId,
       name: result.name,
+      teamName: result.teamName,
       photoId: result.photoId,
       photoEditToken: result.photoEditToken,
       photo,

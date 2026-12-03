@@ -34,6 +34,7 @@ const steps = [
 ];
 const fieldStep = {
   name: 0,
+  teamName: 0,
   age: 0,
   phone: 0,
   address: 0,
@@ -43,6 +44,7 @@ const fieldStep = {
 };
 const fieldId = {
   name: "owner-name",
+  teamName: "owner-team-name",
   age: "owner-age",
   phone: "owner-phone",
   address: "owner-address",
@@ -54,6 +56,8 @@ const fieldId = {
 function detailsErrors(fields) {
   const errors = {};
   if (fields.name.trim().length < 2) errors.name = "Enter your full name.";
+  if (fields.teamName.trim().length < 2)
+    errors.teamName = "Enter your team name.";
   const age = Number(fields.age);
   if (!Number.isInteger(age) || age < 18 || age > 100)
     errors.age = "Enter an age between 18 and 100.";
@@ -77,6 +81,7 @@ export function OwnerRegistrationFlow({
   const [step, setStep] = useState(0);
   const [fields, setFields] = useState({
     name: correction?.name || "",
+    teamName: correction?.teamName || "",
     age: correction?.age ? String(correction.age) : "",
     phone: correction?.phone || "",
     address: correction?.address || "",
@@ -329,6 +334,15 @@ export function OwnerRegistrationFlow({
                     maxLength={100}
                     required
                   />
+                  <Field
+                    id="owner-team-name"
+                    label="Team name"
+                    value={fields.teamName}
+                    onChange={set("teamName")}
+                    error={errors.teamName}
+                    maxLength={100}
+                    required
+                  />
                   <div className="form-grid">
                     <Field
                       id="owner-age"
@@ -474,6 +488,10 @@ export function OwnerRegistrationFlow({
                       <div>
                         <dt>Name</dt>
                         <dd>{fields.name || "—"}</dd>
+                      </div>
+                      <div>
+                        <dt>Team name</dt>
+                        <dd>{fields.teamName || "—"}</dd>
                       </div>
                       <div>
                         <dt>WhatsApp</dt>

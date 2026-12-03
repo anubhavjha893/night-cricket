@@ -10,6 +10,7 @@ const ownerSchema = new Schema(
       default: () => `OWN-${randomUUID().slice(0, 8).toUpperCase()}`,
     },
     name: { type: String, required: true },
+    teamName: { type: String, trim: true, maxlength: 100, default: "" },
     age: { type: Number, required: true },
     phone: { type: String, required: true, unique: true },
     address: { type: String, required: true },

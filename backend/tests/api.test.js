@@ -189,6 +189,7 @@ test("owner flow keeps its payment and review separate from player registration"
   const registration = await request(app)
     .post("/api/owners/registrations")
     .field("name", "Test Team Owner")
+    .field("teamName", "Champi Super Kings")
     .field("age", "32")
     .field("phone", "9860012345")
     .field("address", "Full address Tenughat Bokaro Jharkhand")
@@ -198,6 +199,7 @@ test("owner flow keeps its payment and review separate from player registration"
     .expect(201);
   assert.match(registration.body.registrationId, /^OWN-/);
   assert.equal(registration.body.name, "Test Team Owner");
+  assert.equal(registration.body.teamName, "Champi Super Kings");
   assert.match(registration.body.photoId, /^[a-f0-9]{24}$/);
   assert.match(registration.body.photoEditToken, /^[a-f0-9]{64}$/);
   const owner = await Owner.findOne({ phone: "9860012345" });
@@ -285,6 +287,7 @@ test("rejected owner corrects the same registration and overview separates both 
   const created = await request(app)
     .post("/api/owners/registrations")
     .field("name", "Correction Owner")
+    .field("teamName", "Tenughat Warriors")
     .field("age", "34")
     .field("phone", "9860012366")
     .field("address", "Tenughat Bokaro Jharkhand original address")
@@ -341,6 +344,7 @@ test("rejected owner corrects the same registration and overview separates both 
     .set("X-Owner-Correction-Token", correction.token)
     .set("Idempotency-Key", randomUUID())
     .field("name", "Correction Owner")
+    .field("teamName", "Tenughat Warriors")
     .field("age", "34")
     .field("phone", "9860012367")
     .field("address", "Tenughat Bokaro Jharkhand corrected address")
@@ -352,6 +356,7 @@ test("rejected owner corrects the same registration and overview separates both 
     .set("X-Owner-Correction-Token", correction.token)
     .set("Idempotency-Key", key)
     .field("name", "Corrected Team Owner")
+    .field("teamName", "Corrected Warriors")
     .field("age", "35")
     .field("phone", "9860012366")
     .field("address", "Tenughat Bokaro Jharkhand corrected address")
@@ -364,6 +369,7 @@ test("rejected owner corrects the same registration and overview separates both 
   assert.match(corrected.body.photoEditToken, /^[a-f0-9]{64}$/);
   const current = await Owner.findById(owner._id);
   assert.equal(current.submissionRevision, 1);
+  assert.equal(current.teamName, "Corrected Warriors");
   assert.equal(current.rejectionReason, "");
   assert.equal(String(current.photoId), String(owner.photoId));
   assert.notEqual(String(current.paymentProofId), String(owner.paymentProofId));

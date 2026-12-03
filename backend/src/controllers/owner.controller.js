@@ -57,6 +57,7 @@ const settingsSchema = z
   );
 const registrationSchema = z.object({
   name: z.string().trim().min(2).max(100),
+  teamName: z.string().trim().min(2).max(100),
   age: z.coerce.number().int().min(18).max(100),
   phone: phoneSchema,
   address: z.string().trim().min(10).max(1000),
@@ -111,6 +112,7 @@ export async function getOwnerCorrection(req, res) {
   res.json({
     registrationId: owner.registrationId,
     name: owner.name,
+    teamName: owner.teamName || "",
     age: owner.age,
     phone: owner.phone,
     address: owner.address,
@@ -137,6 +139,7 @@ export async function resubmitOwner(req, res) {
     return res.json({
       registrationId: owner.registrationId,
       name: owner.name,
+      teamName: owner.teamName,
       photoId: owner.photoId,
       status: "pending",
       message: "Corrected owner registration submitted for review.",
@@ -188,6 +191,7 @@ export async function resubmitOwner(req, res) {
       {
         $set: {
           name: parsed.data.name,
+          teamName: parsed.data.teamName,
           age: parsed.data.age,
           address: parsed.data.address,
           photoId,
@@ -217,6 +221,7 @@ export async function resubmitOwner(req, res) {
         return res.json({
           registrationId: current.registrationId,
           name: current.name,
+          teamName: current.teamName,
           photoId: current.photoId,
           status: "pending",
           message: "Corrected owner registration submitted for review.",
@@ -236,6 +241,7 @@ export async function resubmitOwner(req, res) {
     res.json({
       registrationId: updated.registrationId,
       name: updated.name,
+      teamName: updated.teamName,
       photoId: updated.photoId,
       photoEditToken,
       status: "pending",
@@ -362,6 +368,7 @@ export async function registerOwner(req, res) {
     res.status(201).json({
       registrationId: owner.registrationId,
       name: owner.name,
+      teamName: owner.teamName,
       photoId: owner.photoId,
       photoEditToken,
       message: "Owner registration submitted for review.",
@@ -509,7 +516,7 @@ export async function listOwners(req, res) {
   const [owners, total] = await Promise.all([
     Owner.find(filter)
       .select(
-        "registrationId name age phone address photoId paymentProofId status paymentAmount rejectionReason createdAt reviewedAt submissionRevision",
+        "registrationId name teamName age phone address photoId paymentProofId status paymentAmount rejectionReason createdAt reviewedAt submissionRevision",
       )
       .sort({ name: 1, _id: 1 })
       .skip((page - 1) * 20)

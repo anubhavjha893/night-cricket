@@ -141,7 +141,7 @@ function drawHeader(ctx) {
 }
 
 function drawPhoto(ctx, photo, name) {
-  const frame = { x: 572, y: 281, w: 455, h: 609, r: 43 };
+  const frame = { x: 671, y: 362, w: 356, h: 528, r: 39 };
   ctx.fillStyle = maroon;
   rounded(ctx, frame.x, frame.y, frame.w, frame.h, frame.r);
   ctx.fill();
@@ -197,26 +197,68 @@ function drawPhoto(ctx, photo, name) {
   ctx.restore();
 }
 
-function drawMiddle(ctx, ground, photo, name) {
+function drawMiddle(ctx, ground, photo, name, teamName) {
   ctx.fillStyle = maroon;
-  ctx.textAlign = "left";
-  ctx.font = "bold 153px Georgia";
-  ctx.fillText("Team", 55, 426, 495);
-  ctx.fillText("Owner", 55, 564, 495);
-  ctx.beginPath();
-  ctx.moveTo(55, 599);
-  ctx.lineTo(555, 599);
-  ctx.lineTo(532, 642);
-  ctx.lineTo(555, 685);
-  ctx.lineTo(55, 685);
-  ctx.lineTo(78, 642);
-  ctx.closePath();
+  rounded(ctx, 55, 274, 970, 65, 22);
   ctx.fill();
   ctx.fillStyle = ivory;
-  ctx.font = "bold 61px Georgia";
   ctx.textAlign = "center";
-  ctx.fillText("Registration", 305, 664, 470);
-  ctx.drawImage(ground, 50, 705, 510, 190);
+  fitFont(ctx, "TEAM OWNER REGISTRATION", 46, 32, 920);
+  ctx.fillText("TEAM OWNER REGISTRATION", 540, 321);
+  ctx.fillStyle = maroon;
+  rounded(ctx, 57, 366, 596, 327, 54);
+  ctx.fill();
+  ctx.strokeStyle = ivory;
+  ctx.lineWidth = 3;
+  rounded(ctx, 65, 374, 580, 311, 47);
+  ctx.stroke();
+  // Crown, team name and abbreviation are drawn separately from the applicant photo.
+  ctx.fillStyle = ivory;
+  ctx.beginPath();
+  ctx.moveTo(312, 405);
+  ctx.lineTo(326, 445);
+  ctx.lineTo(385, 445);
+  ctx.lineTo(398, 405);
+  ctx.lineTo(375, 425);
+  ctx.lineTo(355, 391);
+  ctx.lineTo(335, 425);
+  ctx.closePath();
+  ctx.fill();
+  const title = (teamName || "Team owner").trim().toUpperCase();
+  let size = 72;
+  let lines;
+  do {
+    ctx.font = `bold ${size}px Georgia`;
+    lines = wrapName(ctx, title, 540);
+    if (lines.length * (size + 5) <= 150) break;
+    size -= 2;
+  } while (size > 18);
+  ctx.textAlign = "center";
+  const start = 530 - ((lines.length - 1) * (size + 5)) / 2 + size * 0.34;
+  lines.forEach((line, index) =>
+    ctx.fillText(line, 355, start + index * (size + 5)),
+  );
+  ctx.fillStyle = ivory;
+  ctx.beginPath();
+  ctx.moveTo(239, 623);
+  ctx.lineTo(471, 623);
+  ctx.lineTo(453, 647);
+  ctx.lineTo(471, 671);
+  ctx.lineTo(239, 671);
+  ctx.lineTo(257, 647);
+  ctx.closePath();
+  ctx.fill();
+  const initials = (teamName || "Team owner")
+    .trim()
+    .split(/\s+/u)
+    .map((word) => Array.from(word)[0])
+    .slice(0, 6)
+    .join("")
+    .toUpperCase();
+  ctx.fillStyle = maroon;
+  fitFont(ctx, initials, 43, 24, 196);
+  ctx.fillText(initials, 355, 661);
+  ctx.drawImage(ground, 50, 708, 600, 187);
   drawPhoto(ctx, photo, name);
 }
 
@@ -237,7 +279,7 @@ function drawApplicant(ctx, name) {
   ctx.fillStyle = ivory;
   ctx.font = "bold 53px Georgia";
   ctx.textAlign = "center";
-  ctx.fillText("APPLICANT", 207, 1007, 290);
+  ctx.fillText("OWNER NAME", 207, 1007, 290);
   ctx.fillStyle = maroon;
   ctx.textAlign = "left";
   let size = 65,
@@ -300,7 +342,7 @@ function drawFooter(ctx) {
   ctx.fillText("Tenughat Golden Jubilee Ground", 301, 1294);
 }
 
-export function drawOwnerReceipt(canvas, { name, photo, ground }) {
+export function drawOwnerReceipt(canvas, { name, teamName, photo, ground }) {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Receipt preview is unavailable in this browser.");
   canvas.width = RECEIPT_WIDTH;
@@ -308,7 +350,7 @@ export function drawOwnerReceipt(canvas, { name, photo, ground }) {
   drawPaper(ctx);
   drawBorder(ctx);
   drawHeader(ctx);
-  drawMiddle(ctx, ground, photo, name);
+  drawMiddle(ctx, ground, photo, name, teamName);
   drawApplicant(ctx, name);
   drawFooter(ctx);
 }

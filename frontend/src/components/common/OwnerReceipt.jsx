@@ -51,7 +51,12 @@ export function OwnerReceipt({ receipt, onPhotoUpdated }) {
       } else if (active) setPhotoFailed(true);
       await Promise.all([artReady, fontReady]);
       if (!active) return;
-      drawOwnerReceipt(canvas.current, { name: receipt.name, photo, ground });
+      drawOwnerReceipt(canvas.current, {
+        name: receipt.name,
+        teamName: receipt.teamName,
+        photo,
+        ground,
+      });
       setState("ready");
     }
     render()
@@ -135,7 +140,7 @@ export function OwnerReceipt({ receipt, onPhotoUpdated }) {
         width={RECEIPT_WIDTH}
         height={RECEIPT_HEIGHT}
         role="img"
-        aria-label={`Urmila Gupta Memorial Cricket Tournament Season 2. Team Owner Registration. Applicant ${receipt.name}. Registration submitted. Venue — Tenughat Golden Jubilee Ground.`}
+        aria-label={`Urmila Gupta Memorial Cricket Tournament Season 2. Team Owner Registration. Team ${receipt.teamName || "Team owner"}. Applicant ${receipt.name}. Registration submitted. Venue — Tenughat Golden Jubilee Ground.`}
         hidden={state !== "ready"}
       />
       {state !== "ready" && (

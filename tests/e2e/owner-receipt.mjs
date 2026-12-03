@@ -65,6 +65,11 @@ async function openPage(width, handler, beforeLoad) {
 
 async function fill(page, name, phone, image) {
   await page.locator("#owner-name").fill(name);
+  await page
+    .locator("#owner-team-name")
+    .fill(
+      phone.endsWith("0") ? "Champi Super Kings" : "Tenughat Cricket Warriors",
+    );
   await page.locator("#owner-age").fill("32");
   await page.locator("#owner-phone").fill(phone);
   await page
@@ -205,6 +210,7 @@ try {
   assert.equal(count, 2);
   const savedFirst = await Owner.findOne({ phone: "9876543210" });
   assert.equal(savedFirst.name, firstName);
+  assert.equal(savedFirst.teamName, "Champi Super Kings");
   assert.equal(savedFirst.status, "pending");
   assert.match(
     await first.locator(".owner-receipt canvas").getAttribute("aria-label"),
@@ -255,6 +261,7 @@ try {
   );
   const savedSecond = await Owner.findOne({ phone: "9876543211" });
   assert.equal(savedSecond.name, secondName);
+  assert.equal(savedSecond.teamName, "Tenughat Cricket Warriors");
   assert.notEqual(String(savedSecond.photoId), String(savedFirst.photoId));
   await second.locator(".owner-receipt canvas").evaluate((canvas) => {
     const original = canvas.toBlob.bind(canvas);
