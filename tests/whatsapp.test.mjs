@@ -4,7 +4,30 @@ import {
   formatWhatsAppNumber,
   buildWhatsAppMessage,
   buildWhatsAppLink,
+  personalizeWhatsAppMessage,
 } from "../frontend/src/utils/whatsapp.js";
+
+test("owner WhatsApp templates fill name, registration ID and reason with either brace format", () => {
+  const variables = {
+    name: "Aarav Kapoor",
+    registrationId: "OWN-A1B2C3D4",
+    reason: "Payment proof unclear",
+  };
+  for (const template of [
+    "Hello {name}, registration {registrationId}.",
+    "Hello {{name}}, registration {{registrationId}}.",
+    "Namaste {{ name }}, registration { registrationId } was rejected: {{reason}}.",
+  ]) {
+    const message = personalizeWhatsAppMessage(template, variables);
+    assert.match(message, /Aarav Kapoor/);
+    assert.match(message, /OWN-A1B2C3D4/);
+    assert.doesNotMatch(message, /\{\{?\s*(name|registrationId|reason)/);
+  }
+  assert.match(
+    personalizeWhatsAppMessage("Keep {unknown}", variables),
+    /\{unknown\}/,
+  );
+});
 
 test("Indian WhatsApp numbers are normalized once, including already-prefixed records", () => {
   for (const input of [

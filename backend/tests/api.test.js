@@ -6,7 +6,7 @@ import request from "supertest";
 import { randomBytes, randomUUID } from "node:crypto";
 import { createApp } from "../src/app.js";
 import { initializeDatabase } from "../src/config/database.js";
-import { Player, Settings } from "../src/models/index.js";
+import { Player, Settings, Owner } from "../src/models/index.js";
 
 const env = {
   NODE_ENV: "test",
@@ -83,37 +83,64 @@ after(async () => {
 });
 
 test("direct upload claims bind each private image to its purpose and deliver a signed CDN URL", async (t) => {
-  const mediaEnv = { ...env, IMAGEKIT_PRIVATE_KEY: "private_test_only", IMAGEKIT_PUBLIC_KEY: "public_test_only",
-    IMAGEKIT_URL_ENDPOINT: "https://ik.imagekit.io/test", UPSTASH_REDIS_REST_URL: "https://redis.example.test", UPSTASH_REDIS_REST_TOKEN: "test" };
-  const sandbox = createApp({env:mediaEnv,now:()=>new Date("2026-11-25T12:00:00+05:30")});
-  const agent = request.agent(sandbox).set("Origin","http://localhost:5173");
+  const mediaEnv = {
+    ...env,
+    IMAGEKIT_PRIVATE_KEY: "private_test_only",
+    IMAGEKIT_PUBLIC_KEY: "public_test_only",
+    IMAGEKIT_URL_ENDPOINT: "https://ik.imagekit.io/test",
+    UPSTASH_REDIS_REST_URL: "https://redis.example.test",
+    UPSTASH_REDIS_REST_TOKEN: "test",
+  };
+  const sandbox = createApp({
+    env: mediaEnv,
+    now: () => new Date("2026-11-25T12:00:00+05:30"),
+  });
+  const agent = request.agent(sandbox).set("Origin", "http://localhost:5173");
   const files = new Map();
   let redisCalls = 0;
-  t.mock.method(globalThis,"fetch",async (url, options) => {
-    if(url===mediaEnv.UPSTASH_REDIS_REST_URL) {
-      assert.equal(JSON.parse(options.body)[0],"EVAL");
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url === mediaEnv.UPSTASH_REDIS_REST_URL) {
+      assert.equal(JSON.parse(options.body)[0], "EVAL");
       redisCalls++;
-      return Response.json({result:1});
+      return Response.json({ result: 1 });
     }
-    const fileId = url.match(/^https:\/\/api\.imagekit\.io\/v1\/files\/([a-f0-9]{24})\/details$/)?.[1];
+    const fileId = url.match(
+      /^https:\/\/api\.imagekit\.io\/v1\/files\/([a-f0-9]{24})\/details$/,
+    )?.[1];
     assert.ok(files.has(fileId));
     return Response.json(files.get(fileId));
   });
   const data = payload();
-  for(const purpose of ["playerPhoto","paymentProof"]){
-    const {body} = await agent.post("/api/registrations/upload-ticket").send({purpose,mime:"image/png"}).expect(200);
-    assert.equal(body.direct,true);
-    assert.equal(body.fields.isPrivateFile,"true");
+  for (const purpose of ["playerPhoto", "paymentProof"]) {
+    const { body } = await agent
+      .post("/api/registrations/upload-ticket")
+      .send({ purpose, mime: "image/png" })
+      .expect(200);
+    assert.equal(body.direct, true);
+    assert.equal(body.fields.isPrivateFile, "true");
     const fileId = new mongoose.Types.ObjectId().toString();
-    files.set(fileId,{filePath:body.fields.folder+"/"+body.fields.fileName,isPrivateFile:true,fileType:"image",size:100});
-    data[purpose+"Ref"]=JSON.stringify({ticket:body.ticket,fileId});
+    files.set(fileId, {
+      filePath: body.fields.folder + "/" + body.fields.fileName,
+      isPrivateFile: true,
+      fileType: "image",
+      size: 100,
+    });
+    data[purpose + "Ref"] = JSON.stringify({ ticket: body.ticket, fileId });
   }
-  await agent.post("/api/registrations").send({...data,playerPhotoRef:data.paymentProofRef}).expect(400);
+  await agent
+    .post("/api/registrations")
+    .send({ ...data, playerPhotoRef: data.paymentProofRef })
+    .expect(400);
   await agent.post("/api/registrations").send(data).expect(201);
-  const profile=(await agent.get("/api/player/me").expect(200)).body;
-  const {body}=await agent.get("/api/files/"+profile.paymentProofId+"?delivery=url").expect(200);
-  assert.match(body.url,/^https:\/\/ik\.imagekit\.io\/test\/tournament\/players\/.+ik-s=[0-9a-f]{40}$/);
-  assert.ok(redisCalls>0);
+  const profile = (await agent.get("/api/player/me").expect(200)).body;
+  const { body } = await agent
+    .get("/api/files/" + profile.paymentProofId + "?delivery=url")
+    .expect(200);
+  assert.match(
+    body.url,
+    /^https:\/\/ik\.imagekit\.io\/test\/tournament\/players\/.+ik-s=[0-9a-f]{40}$/,
+  );
+  assert.ok(redisCalls > 0);
 });
 
 test("public configuration uses the exact supplied payment account and registration dates", async () => {
@@ -127,6 +154,266 @@ test("public configuration uses the exact supplied payment account and registrat
     .expect(200)
     .expect("Content-Type", /image\/png/);
   assert.ok(qr.body.length > 1000);
+});
+
+test("owner flow keeps its payment and review separate from player registration", async () => {
+  const initial = await request(app).get("/api/owners/config").expect(200);
+  assert.equal(initial.body.registration.isOpen, false);
+  assert.equal(initial.body.fee, 1100);
+  const settings = (await admin.get("/api/admin/owners/settings").expect(200))
+    .body;
+  const ownerSettings = {
+    registrationMode: "scheduled",
+    opensAt: "2026-11-25T10:00",
+    closesAt: "2026-11-26T10:00",
+    payeeName: "Owner Payee",
+    upiId: "owner@bank",
+    approvalMessage: settings.approvalMessage,
+    rejectionMessage: settings.rejectionMessage,
+    removeQr: "false",
+  };
+  await admin
+    .put("/api/admin/owners/settings")
+    .send({ ...ownerSettings, opensAt: "2026-02-30T10:00" })
+    .expect(400);
+  await admin.put("/api/admin/owners/settings").send(ownerSettings).expect(200);
+  const config = await request(app).get("/api/owners/config").expect(200);
+  assert.equal(config.body.registration.isOpen, true);
+  assert.equal(config.body.payment.upiId, "owner@bank");
+  assert.equal(
+    (await request(app).get("/api/config").expect(200)).body.payment.upiId,
+    "8210708838sbi@axl",
+  );
+  const qr = await request(app).get("/api/owners/payment/qr").expect(200);
+  assert.match(qr.headers["content-type"], /image\/png/);
+  const registration = await request(app)
+    .post("/api/owners/registrations")
+    .field("name", "Test Team Owner")
+    .field("age", "32")
+    .field("phone", "9860012345")
+    .field("address", "Full address Tenughat Bokaro Jharkhand")
+    .field("declaration", "true")
+    .attach("photo", png, "owner.png")
+    .attach("paymentProof", png, "payment.png")
+    .expect(201);
+  assert.match(registration.body.registrationId, /^OWN-/);
+  assert.equal(registration.body.name, "Test Team Owner");
+  assert.match(registration.body.photoId, /^[a-f0-9]{24}$/);
+  assert.match(registration.body.photoEditToken, /^[a-f0-9]{64}$/);
+  const owner = await Owner.findOne({ phone: "9860012345" });
+  // Owners registered before corrections existed have no stored revision.
+  await Owner.collection.updateOne(
+    { _id: owner._id },
+    { $unset: { submissionRevision: "" } },
+  );
+  assert.equal(owner.status, "pending");
+  assert.equal(owner.paymentAmount, 1100);
+  await request(app)
+    .put(`/api/owners/registrations/${owner.registrationId}/photo`)
+    .set("X-Owner-Edit-Token", "a".repeat(64))
+    .attach("photo", png, "replacement.png")
+    .expect(403);
+  const changedPhoto = await request(app)
+    .put(`/api/owners/registrations/${owner.registrationId}/photo`)
+    .set("X-Owner-Edit-Token", registration.body.photoEditToken)
+    .attach("photo", png, "replacement.png")
+    .expect(200);
+  assert.notEqual(String(changedPhoto.body.photoId), String(owner.photoId));
+  assert.equal(
+    String((await Owner.findById(owner._id)).photoId),
+    String(changedPhoto.body.photoId),
+  );
+  assert.equal(
+    (await request(app).get(`/api/files/${owner.photoId}`).expect(401)).status,
+    401,
+  );
+  const list = await admin.get("/api/admin/owners").expect(200);
+  assert.equal(list.headers["cache-control"], "private, no-store");
+  assert.ok(
+    list.body.owners.some(
+      (item) => item.registrationId === registration.body.registrationId,
+    ),
+  );
+  await admin
+    .patch(`/api/admin/owners/${owner._id}/decision`)
+    .send({ status: "rejected", reason: "", submissionRevision: 0 })
+    .expect(400);
+  await admin
+    .patch(`/api/admin/owners/${owner._id}/decision`)
+    .send({ status: "approved", reason: "", submissionRevision: 0 })
+    .expect(200);
+  await admin
+    .patch(`/api/admin/owners/${owner._id}/decision`)
+    .send({
+      status: "rejected",
+      reason: "Invalid proof",
+      submissionRevision: 0,
+    })
+    .expect(409);
+  assert.equal(
+    (await admin.get("/api/admin/owners/summary").expect(200)).body
+      .approvedCollection >= 1100,
+    true,
+  );
+  await admin
+    .put("/api/admin/owners/settings")
+    .send({ ...ownerSettings, registrationMode: "closed" })
+    .expect(200);
+  await request(app)
+    .post("/api/owners/registrations")
+    .field("name", "New Owner")
+    .expect(409);
+});
+
+test("rejected owner corrects the same registration and overview separates both collections", async () => {
+  const originalSettings = (
+    await admin.get("/api/admin/owners/settings").expect(200)
+  ).body;
+  await admin
+    .put("/api/admin/owners/settings")
+    .send({
+      registrationMode: "open",
+      opensAt: "",
+      closesAt: "",
+      payeeName: "Owner Payee",
+      upiId: "owner@bank",
+      approvalMessage: originalSettings.approvalMessage,
+      rejectionMessage: originalSettings.rejectionMessage,
+      removeQr: "false",
+    })
+    .expect(200);
+  const created = await request(app)
+    .post("/api/owners/registrations")
+    .field("name", "Correction Owner")
+    .field("age", "34")
+    .field("phone", "9860012366")
+    .field("address", "Tenughat Bokaro Jharkhand original address")
+    .field("declaration", "true")
+    .attach("photo", png, "owner.png")
+    .attach("paymentProof", png, "proof.png")
+    .expect(201);
+  const owner = await Owner.findOne({ phone: "9860012366" });
+  await Owner.collection.updateOne(
+    { _id: owner._id },
+    { $unset: { submissionRevision: "" } },
+  );
+  await admin
+    .patch(`/api/admin/owners/${owner._id}/decision`)
+    .send({
+      status: "rejected",
+      reason: "Payment proof is unclear",
+      submissionRevision: 0,
+    })
+    .expect(200);
+  const correction = (
+    await admin
+      .post(`/api/admin/owners/${owner._id}/correction-link`)
+      .expect(200)
+  ).body;
+  const replacementLink = (
+    await admin
+      .post(`/api/admin/owners/${owner._id}/correction-link`)
+      .expect(200)
+  ).body;
+  const base = `/api/owners/registrations/${owner.registrationId}/correction`;
+  await request(app)
+    .get(base)
+    .set("X-Owner-Correction-Token", correction.token)
+    .expect(403);
+  correction.token = replacementLink.token;
+  await request(app)
+    .get(base)
+    .set("X-Owner-Correction-Token", "a".repeat(64))
+    .expect(403);
+  const saved = await request(app)
+    .get(base)
+    .set("X-Owner-Correction-Token", correction.token)
+    .expect(200);
+  assert.equal(saved.body.rejectionReason, "Payment proof is unclear");
+  assert.equal(saved.body.submissionRevision, 0);
+  await request(app)
+    .get(`${base}/photo`)
+    .set("X-Owner-Correction-Token", correction.token)
+    .expect(200);
+  const key = randomUUID();
+  await request(app)
+    .post(base)
+    .set("X-Owner-Correction-Token", correction.token)
+    .set("Idempotency-Key", randomUUID())
+    .field("name", "Correction Owner")
+    .field("age", "34")
+    .field("phone", "9860012367")
+    .field("address", "Tenughat Bokaro Jharkhand corrected address")
+    .field("declaration", "true")
+    .field("submissionRevision", "0")
+    .expect(400);
+  const corrected = await request(app)
+    .post(base)
+    .set("X-Owner-Correction-Token", correction.token)
+    .set("Idempotency-Key", key)
+    .field("name", "Corrected Team Owner")
+    .field("age", "35")
+    .field("phone", "9860012366")
+    .field("address", "Tenughat Bokaro Jharkhand corrected address")
+    .field("declaration", "true")
+    .field("submissionRevision", "0")
+    .attach("paymentProof", png, "clearer-proof.png")
+    .expect(200);
+  assert.equal(corrected.body.registrationId, created.body.registrationId);
+  assert.equal(corrected.body.status, "pending");
+  assert.match(corrected.body.photoEditToken, /^[a-f0-9]{64}$/);
+  const current = await Owner.findById(owner._id);
+  assert.equal(current.submissionRevision, 1);
+  assert.equal(current.rejectionReason, "");
+  assert.equal(String(current.photoId), String(owner.photoId));
+  assert.notEqual(String(current.paymentProofId), String(owner.paymentProofId));
+  await request(app)
+    .post(base)
+    .set("X-Owner-Correction-Token", correction.token)
+    .set("Idempotency-Key", key)
+    .expect(200);
+  await admin
+    .patch(`/api/admin/owners/${owner._id}/decision`)
+    .send({ status: "approved", reason: "", submissionRevision: 0 })
+    .expect(409);
+  await admin
+    .patch(`/api/admin/owners/${owner._id}/decision`)
+    .send({ status: "approved", reason: "", submissionRevision: 1 })
+    .expect(200);
+  const summary = (await admin.get("/api/admin/summary").expect(200)).body;
+  assert.ok(summary.owners.reapprovedAfterRejection >= 1);
+  assert.equal(
+    summary.all.approvedCollection,
+    summary.players.approvedCollection + summary.owners.approvedCollection,
+  );
+  assert.equal(summary.all.total, summary.players.total + summary.owners.total);
+  await request(app)
+    .get(base)
+    .set("X-Owner-Correction-Token", correction.token)
+    .expect(409);
+  const search = (
+    await admin
+      .get("/api/admin/owners?search=Corrected%20Team&status=approved")
+      .expect(200)
+  ).body;
+  assert.ok(
+    search.owners.some(
+      (entry) => entry.registrationId === owner.registrationId,
+    ),
+  );
+  await admin
+    .put("/api/admin/owners/settings")
+    .send({
+      registrationMode: "closed",
+      opensAt: "",
+      closesAt: "",
+      payeeName: "Owner Payee",
+      upiId: "owner@bank",
+      approvalMessage: originalSettings.approvalMessage,
+      rejectionMessage: originalSettings.rejectionMessage,
+      removeQr: "false",
+    })
+    .expect(200);
 });
 
 test("registration saves a pending player and private GridFS uploads without exposing password", async () => {
@@ -230,20 +517,53 @@ test("players can replace only their photograph and admin sees the same stored i
   const path = "/api/player/photo";
   await request(app).put(path).expect(401);
   await admin.put(path).expect(403);
-  await agent.put(path).field("name", "New name").attach("playerPhoto", png, "new.png").expect(400);
+  await agent
+    .put(path)
+    .field("name", "New name")
+    .attach("playerPhoto", png, "new.png")
+    .expect(400);
   await agent.put(path).attach("paymentProof", png, "proof.png").expect(400);
-  await agent.put(path).attach("playerPhoto", Buffer.from("bad image"), "bad.png").expect(400);
-  assert.equal((await agent.get("/api/player/me")).body.playerPhotoId, before.playerPhotoId);
-  const count = await mongoose.connection.db.collection("uploads.files").countDocuments();
-  const replaced = await agent.put(path).attach("playerPhoto", png, "new.png").expect(200);
+  await agent
+    .put(path)
+    .attach("playerPhoto", Buffer.from("bad image"), "bad.png")
+    .expect(400);
+  assert.equal(
+    (await agent.get("/api/player/me")).body.playerPhotoId,
+    before.playerPhotoId,
+  );
+  const count = await mongoose.connection.db
+    .collection("uploads.files")
+    .countDocuments();
+  const replaced = await agent
+    .put(path)
+    .attach("playerPhoto", png, "new.png")
+    .expect(200);
   const after = (await agent.get("/api/player/me")).body;
-  for (const key of ["name", "address", "roles", "paymentProofId", "status", "notifications", "submissionRevision"])
+  for (const key of [
+    "name",
+    "address",
+    "roles",
+    "paymentProofId",
+    "status",
+    "notifications",
+    "submissionRevision",
+  ])
     assert.deepEqual(after[key], before[key]);
   assert.notEqual(after.playerPhotoId, before.playerPhotoId);
   assert.equal(replaced.body.playerPhotoId, after.playerPhotoId);
-  assert.equal((await admin.get(`/api/admin/players/${before._id}?fields=photo`)).body.playerPhotoId, after.playerPhotoId);
-  assert.deepEqual((await admin.get(`/api/files/${after.playerPhotoId}`).expect(200)).body, png);
-  assert.equal(await mongoose.connection.db.collection("uploads.files").countDocuments(), count);
+  assert.equal(
+    (await admin.get(`/api/admin/players/${before._id}?fields=photo`)).body
+      .playerPhotoId,
+    after.playerPhotoId,
+  );
+  assert.deepEqual(
+    (await admin.get(`/api/files/${after.playerPhotoId}`).expect(200)).body,
+    png,
+  );
+  assert.equal(
+    await mongoose.connection.db.collection("uploads.files").countDocuments(),
+    count,
+  );
 });
 
 test("approval creates one durable player notification and concurrent decisions cannot overwrite it", async () => {
@@ -447,6 +767,13 @@ test("admin overview totals approved collection and detects approval after rejec
       (entry) => entry.registrationId === player.registrationId,
     ),
   );
+  assert.equal(summary.all.total, summary.players.total + summary.owners.total);
+  assert.equal(
+    summary.all.approvedCollection,
+    summary.players.approvedCollection + summary.owners.approvedCollection,
+  );
+  assert.ok(summary.players.approvedCollection > 0);
+  assert.ok(summary.owners.approvedCollection > 0);
 });
 
 test("rejected player can correct the same registration, replace proof and retry without duplicates", async () => {
@@ -689,9 +1016,14 @@ test("Ads & WhatsApp settings save separately, preserve payment settings and cac
   const config = await request(app).get("/api/config").expect(200);
   assert.equal(config.body.advertisement.enabled, true);
   assert.match(config.body.advertisement.imageUrl, /\?v=/);
-  const adPoster = await request(app).get(config.body.advertisement.imageUrl).expect(200);
+  const adPoster = await request(app)
+    .get(config.body.advertisement.imageUrl)
+    .expect(200);
   assert.equal(adPoster.headers["content-type"], "image/png");
-  assert.match(adPoster.headers["cache-control"], /public, max-age=31536000, s-maxage=31536000, immutable/);
+  assert.match(
+    adPoster.headers["cache-control"],
+    /public, max-age=31536000, s-maxage=31536000, immutable/,
+  );
 
   await admin
     .put("/api/admin/settings")
@@ -700,7 +1032,12 @@ test("Ads & WhatsApp settings save separately, preserve payment settings and cac
     .field("registrationMode", "scheduled")
     .field("removeQr", "false")
     .expect(200);
-  const afterPaymentSave = await admin.get("/api/admin/communication").expect(200);
+  const afterPaymentSave = await admin
+    .get("/api/admin/communication")
+    .expect(200);
   assert.equal(afterPaymentSave.body.whatsappMessage, customMessage);
-  assert.equal(String(afterPaymentSave.body.advertisementPosterId), String(communication.body.advertisementPosterId));
+  assert.equal(
+    String(afterPaymentSave.body.advertisementPosterId),
+    String(communication.body.advertisementPosterId),
+  );
 });

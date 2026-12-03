@@ -73,6 +73,9 @@ export function Home() {
             >
               Register as a player
             </Link>
+            <Link className="button button-secondary" to="/owner/register">
+              Register as an owner
+            </Link>
             <Link className="text-link" to="/dashboard">
               Track your registration
             </Link>

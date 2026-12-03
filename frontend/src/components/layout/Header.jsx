@@ -6,6 +6,7 @@ import { useApp } from "../../hooks/useApp";
 const warmLogin = () => import("../../pages/Login").catch(() => {});
 
 const warmRegister = () => import("../../pages/Register").catch(() => {});
+const warmOwnerRegister = () => import("../../pages/OwnerRegister").catch(() => {});
 
 export function Header() {
   const { user, logout } = useApp();
@@ -45,15 +46,26 @@ export function Header() {
           </Link>
         )}
       </nav>
-      <Link
-        className="button button-small header-cta"
-        onPointerEnter={warmRegister}
-        onFocus={warmRegister}
-        onTouchStart={warmRegister}
-        to="/register"
-      >
-        Player registration
-      </Link>
+      <div className="header-actions">
+        <Link
+          className="button button-small header-cta"
+          onPointerEnter={warmRegister}
+          onFocus={warmRegister}
+          onTouchStart={warmRegister}
+          to="/register"
+        >
+          Player registration
+        </Link>
+        <Link
+          className="button button-small button-secondary header-cta owner-header-cta"
+          onPointerEnter={warmOwnerRegister}
+          onFocus={warmOwnerRegister}
+          onTouchStart={warmOwnerRegister}
+          to="/owner/register"
+        >
+          Owner registration
+        </Link>
+      </div>
       <button
         className="icon-button mobile-menu"
         onClick={() => setMenu((v) => !v)}

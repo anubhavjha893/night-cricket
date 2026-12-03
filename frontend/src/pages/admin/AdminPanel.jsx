@@ -1,5 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { LayoutDashboard, Users, Settings2, ShieldCheck, Megaphone } from "lucide-react";
+import {
+  LayoutDashboard,
+  Users,
+  Settings2,
+  ShieldCheck,
+  Megaphone,
+} from "lucide-react";
 
 import { Loading } from "../../components/common/Loading";
 
@@ -10,6 +16,7 @@ import { Players } from "../../components/admin/Players";
 import { AdminSettings } from "../../components/admin/AdminSettings";
 import { AdminCommunication } from "../../components/admin/AdminCommunication";
 import { AdminOverview } from "../../components/admin/AdminOverview";
+import { Owners } from "../../components/admin/Owners";
 
 export function AdminPanel() {
   const { user, authLoading } = useApp();
@@ -22,7 +29,19 @@ export function AdminPanel() {
         <div>
           <p className="eyebrow">ORGANISING DESK · SEASON 2</p>
           <h1 className="page-title">
-            The player <em>line-up.</em>
+            {tab === "overview" ? (
+              <>
+                Tournament <em>overview.</em>
+              </>
+            ) : tab === "owners" ? (
+              <>
+                The owner <em>desk.</em>
+              </>
+            ) : (
+              <>
+                The player <em>line-up.</em>
+              </>
+            )}
           </h1>
           <p>Review the details. Verify the payment. Make the call.</p>
         </div>
@@ -44,6 +63,12 @@ export function AdminPanel() {
           <Users size={18} /> Player registrations
         </button>
         <button
+          className={tab === "owners" ? "active" : ""}
+          onClick={() => setTab("owners")}
+        >
+          <Users size={18} /> Owner registrations
+        </button>
+        <button
           className={tab === "settings" ? "active" : ""}
           onClick={() => setTab("settings")}
         >
@@ -60,6 +85,8 @@ export function AdminPanel() {
         <AdminOverview />
       ) : tab === "players" ? (
         <Players />
+      ) : tab === "owners" ? (
+        <Owners />
       ) : tab === "communication" ? (
         <AdminCommunication />
       ) : (

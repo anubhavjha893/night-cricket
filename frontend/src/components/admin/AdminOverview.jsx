@@ -1,10 +1,15 @@
 import React, { useEffect, useState } from "react";
 import {
+  ArrowUpRight,
+  Check,
   CheckCircle2,
   Clock3,
+  Crown,
   IndianRupee,
+  LayoutGrid,
   RefreshCw,
   RotateCcw,
+  UserRound,
   Users,
   XCircle,
 } from "lucide-react";
@@ -20,6 +25,7 @@ export function AdminOverview() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [scope, setScope] = useState("all");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -41,36 +47,61 @@ export function AdminOverview() {
   if (!summary && loading)
     return <Loading>Loading registration overview…</Loading>;
 
-  const cards = summary
+  const active = summary?.[scope] || summary;
+  const recent = !summary
+    ? []
+    : scope === "players"
+      ? summary.players.reapprovedPlayers.map((item) => ({
+          ...item,
+          kind: "Player",
+        }))
+      : scope === "owners"
+        ? summary.owners.reapprovedOwners.map((item) => ({
+            ...item,
+            kind: "Owner",
+          }))
+        : [
+            ...summary.players.reapprovedPlayers.map((item) => ({
+              ...item,
+              kind: "Player",
+            })),
+            ...summary.owners.reapprovedOwners.map((item) => ({
+              ...item,
+              kind: "Owner",
+            })),
+          ]
+            .sort((a, b) => new Date(b.reviewedAt) - new Date(a.reviewedAt))
+            .slice(0, 10);
+  const cards = active
     ? [
-        { label: "Total registrations", value: summary.total, icon: Users },
+        { label: "Total registrations", value: active.total, icon: Users },
         {
           label: "Pending review",
-          value: summary.pending,
+          value: active.pending,
           icon: Clock3,
           type: "pending",
         },
         {
           label: "Approved",
-          value: summary.approved,
+          value: active.approved,
           icon: CheckCircle2,
           type: "approved",
         },
         {
           label: "Rejected",
-          value: summary.rejected,
+          value: active.rejected,
           icon: XCircle,
           type: "rejected",
         },
         {
           label: "Approved collection",
-          value: `₹${money.format(summary.approvedCollection)}`,
+          value: `₹${money.format(active.approvedCollection)}`,
           icon: IndianRupee,
           type: "collection",
         },
         {
           label: "Approved after rejection",
-          value: summary.reapprovedAfterRejection,
+          value: active.reapprovedAfterRejection,
           icon: RotateCcw,
           type: "reapproved",
         },
@@ -82,7 +113,9 @@ export function AdminOverview() {
       <div className="overview-heading">
         <div>
           <h2>Registration overview</h2>
-          <p>Current application status and approved fee totals.</p>
+          <p>
+            Combined totals and separate player and owner registration figures.
+          </p>
         </div>
         <button
           className="button button-secondary"
@@ -96,6 +129,68 @@ export function AdminOverview() {
       {error && <Alert>{error}</Alert>}
       {summary && (
         <>
+          <div
+            className="overview-scopes"
+            role="group"
+            aria-label="Registration type"
+          >
+            {[
+              {
+                key: "all",
+                label: "All registrations",
+                value: summary.all,
+                icon: LayoutGrid,
+              },
+              {
+                key: "players",
+                label: "Players",
+                value: summary.players,
+                icon: UserRound,
+              },
+              {
+                key: "owners",
+                label: "Team owners",
+                value: summary.owners,
+                icon: Crown,
+              },
+            ].map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                className={`overview-scope scope-${item.key}`}
+                aria-pressed={scope === item.key}
+                onClick={() => setScope(item.key)}
+              >
+                <span className="overview-scope-top">
+                  <span className="overview-scope-icon">
+                    <item.icon size={20} aria-hidden="true" />
+                  </span>
+                  <span className="overview-scope-label">{item.label}</span>
+                  <span
+                    className="overview-scope-indicator"
+                    aria-hidden="true"
+                  />
+                </span>
+                <strong>₹{money.format(item.value.approvedCollection)}</strong>
+                <small>
+                  {item.value.total} registrations · {item.value.approved}{" "}
+                  approved
+                </small>
+                <span className="overview-scope-action">
+                  {scope === item.key ? (
+                    <>
+                      <Check size={15} aria-hidden="true" /> Viewing breakdown
+                    </>
+                  ) : (
+                    <>
+                      View breakdown{" "}
+                      <ArrowUpRight size={16} aria-hidden="true" />
+                    </>
+                  )}
+                </span>
+              </button>
+            ))}
+          </div>
           <div className="overview-stats">
             {cards.map(({ label, value, icon: Icon, type = "all" }) => (
               <article className={`stat-card ${type}`} key={label}>
@@ -106,8 +201,9 @@ export function AdminOverview() {
             ))}
           </div>
           <p className="small-note collection-note">
-            Collection is calculated as ₹150 per currently approved player.
-            Players approved after a rejection are counted once.
+            Approved collection counts ₹150 per approved player and ₹1100 per
+            approved owner. Each registration is counted once, including
+            approvals after correction.
           </p>
           <div className="panel reapproval-panel">
             <div className="overview-heading">
@@ -115,20 +211,25 @@ export function AdminOverview() {
                 <h2>
                   <RotateCcw size={20} /> Recent approvals after rejection
                 </h2>
-                <p>Corrected applications that were later approved.</p>
+                <p>
+                  Corrected player and owner applications that were later
+                  approved.
+                </p>
               </div>
               <span className="secondary-meta">
-                Latest {summary.reapprovedPlayers.length} of{" "}
-                {summary.reapprovedAfterRejection} total
+                Latest {recent.length} of {active.reapprovedAfterRejection}{" "}
+                total
               </span>
             </div>
-            {summary.reapprovedPlayers.length ? (
+            {recent.length ? (
               <ul className="reapproval-list">
-                {summary.reapprovedPlayers.map((player) => (
+                {recent.map((player) => (
                   <li key={player.registrationId}>
                     <div>
                       <strong>{player.name}</strong>
-                      <small>{player.registrationId}</small>
+                      <small>
+                        {player.kind} · {player.registrationId}
+                      </small>
                     </div>
                     <div>
                       <span>
@@ -141,7 +242,8 @@ export function AdminOverview() {
               </ul>
             ) : (
               <p className="small-note">
-                No players have been approved after a rejection yet.
+                No registrations in this view have been approved after a
+                rejection yet.
               </p>
             )}
           </div>

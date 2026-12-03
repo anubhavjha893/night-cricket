@@ -23,11 +23,13 @@ export function formatWhatsAppNumber(value) {
 
 export function personalizeWhatsAppMessage(template, variables) {
   return String(template || "").replace(
-    /\{\{\s*([a-zA-Z][\w]*)\s*\}\}/g,
-    (placeholder, key) =>
-      Object.prototype.hasOwnProperty.call(variables, key)
+    /\{\{\s*([a-zA-Z][\w]*)\s*\}\}|\{\s*([a-zA-Z][\w]*)\s*\}/g,
+    (placeholder, doubleBraceKey, singleBraceKey) => {
+      const key = doubleBraceKey || singleBraceKey;
+      return Object.prototype.hasOwnProperty.call(variables, key)
         ? String(variables[key] ?? "")
-        : placeholder,
+        : placeholder;
+    },
   );
 }
 

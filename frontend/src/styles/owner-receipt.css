@@ -1,0 +1,97 @@
+.owner-receipt-page {
+  max-width: 740px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.owner-receipt-page > .eyebrow {
+  margin: 0;
+}
+.owner-receipt-page > .page-title {
+  margin: 0;
+  font-size: clamp(36px, 5vw, 56px);
+}
+.owner-receipt-page > p:not(.eyebrow) {
+  max-width: 560px;
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 16px;
+}
+.owner-receipt-page > .text-link {
+  margin-top: 10px;
+}
+.owner-receipt {
+  width: min(100%, 540px);
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+.owner-receipt canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  box-shadow: 0 20px 50px #0008;
+}
+.owner-receipt canvas[hidden] {
+  display: none;
+}
+.owner-receipt-placeholder {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 22px;
+  border: 1px solid #826a4d;
+  color: #f7e9cf;
+  background: #3b2a24;
+}
+.owner-receipt-photo-note {
+  max-width: 540px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.owner-receipt-photo-note button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 5px;
+}
+.owner-receipt-download {
+  width: min(100%, 300px);
+}
+.owner-receipt-change {
+  width: min(100%, 300px);
+}
+.owner-receipt-editor {
+  width: 100%;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  text-align: left;
+}
+.owner-receipt-editor h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+}
+.owner-receipt-editor p {
+  margin: 0 0 18px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.owner-receipt-editor .button {
+  width: 100%;
+}
+@media (max-width: 500px) {
+  .owner-receipt-page {
+    padding-block: 34px 56px;
+  }
+  .owner-receipt-page > p:not(.eyebrow) {
+    font-size: 14px;
+  }
+}

@@ -11,6 +11,8 @@ test-results/
 *.log
 .data/
 frontend/dist/
+/dist/
+/reports/
 .tools/
 .vercel/
 

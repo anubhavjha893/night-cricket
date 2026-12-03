@@ -3,7 +3,13 @@ import {
   hashPassword,
   writePasswordScheme,
 } from "../services/password.service.js";
-import { Player, Admin, Settings } from "../models/index.js";
+import {
+  Player,
+  Admin,
+  Settings,
+  Owner,
+  OwnerSettings,
+} from "../models/index.js";
 import { RateCounter } from "../models/RateCounter.js";
 import { RevokedSession } from "../models/RevokedSession.js";
 
@@ -30,6 +36,8 @@ export async function initializeDatabase(env) {
     Player.init(),
     Admin.init(),
     Settings.init(),
+    Owner.init(),
+    OwnerSettings.init(),
     RateCounter.init(),
     RevokedSession.init(),
   ]);
@@ -42,6 +50,11 @@ export async function initializeDatabase(env) {
         registrationMode: "scheduled",
       },
     },
+    { upsert: true },
+  );
+  await OwnerSettings.updateOne(
+    { _id: "owner" },
+    { $setOnInsert: { registrationMode: "closed" } },
     { upsert: true },
   );
   if (env.ADMIN_EMAIL && env.ADMIN_PASSWORD) {

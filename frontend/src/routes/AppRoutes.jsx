@@ -6,6 +6,11 @@ import { Home } from "../pages/Home";
 const Register = lazy(() =>
   import("../pages/Register").then((module) => ({ default: module.Register })),
 );
+const OwnerRegister = lazy(() =>
+  import("../pages/OwnerRegister").then((module) => ({
+    default: module.OwnerRegister,
+  })),
+);
 const Login = lazy(() =>
   import("../pages/Login").then((module) => ({ default: module.Login })),
 );
@@ -26,6 +31,7 @@ export function AppRoutes() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/owner/register" element={<OwnerRegister />} />
         <Route path="/login" element={<Login />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/admin" element={<AdminPanel />} />

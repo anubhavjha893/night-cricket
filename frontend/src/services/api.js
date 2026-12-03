@@ -39,6 +39,10 @@ export async function api(
       try {
         response = await fetch(`${API_BASE}/api${endpoint}`, {
           method,
+          cache:
+            method === "GET" && endpoint.startsWith("/admin/")
+              ? "no-store"
+              : "default",
           credentials: "include",
           signal: requestSignal,
           headers: {

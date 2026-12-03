@@ -8,6 +8,7 @@ import { createRegistrationRouter } from "./registration.routes.js";
 import { createPlayerRouter } from "./player.routes.js";
 import { createFileRouter } from "./file.routes.js";
 import { createAdminRouter } from "./admin.routes.js";
+import { createOwnerRouter } from "./owner.routes.js";
 import { createWorkGate } from "../middleware/work-limit.middleware.js";
 
 export function createApiRouter({ env, now }) {
@@ -23,6 +24,7 @@ export function createApiRouter({ env, now }) {
   router.use(createTournamentRouter(context));
   router.use("/auth", createAuthRouter(context));
   router.use("/registrations", createRegistrationRouter(context));
+  router.use("/owners", createOwnerRouter(context));
   router.use("/player", createPlayerRouter(context));
   router.use("/files", createFileRouter(context));
   router.use("/admin", createAdminRouter(context));
