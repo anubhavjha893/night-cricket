@@ -211,7 +211,7 @@ try {
     .click();
   assert.equal((await Player.findById(before._id)).status, "approved");
   await admin.getByRole("button", { name: "Overview", exact: true }).click();
-  await admin.getByText("₹150", { exact: true }).waitFor();
+  await admin.locator(".overview-stats .collection").getByText("₹150", { exact: true }).waitFor();
   await admin
     .getByRole("heading", { name: "Recent approvals after rejection" })
     .waitFor();
