@@ -4,6 +4,7 @@ import { Trophy, MapPin, Sun, Moon, ShieldCheck } from "lucide-react";
 import { useApp } from "../hooks/useApp";
 import { SeasonHighlights } from "../components/home/SeasonHighlights";
 import { HomePlayerPoster } from "../components/home/HomePlayerPoster";
+import { MatchBall } from "../components/common/MatchBall";
 
 const warmRegister = () => import("../pages/Register").catch(() => {});
 
@@ -175,6 +176,27 @@ export function Home() {
         </div>
       </section>
       <SeasonHighlights />
+      <section
+        className="home-match-ball wrap"
+        aria-labelledby="match-ball-heading"
+      >
+        <div className="home-match-ball-copy">
+          <p className="eyebrow">AT THE HEART OF THE GAME</p>
+          <h2 id="match-ball-heading">
+            Every seam.
+            <br />
+            <em>A new story.</em>
+          </h2>
+          <p>
+            From the first delivery to the final over, it all starts here. Take
+            a closer look at the ball before you step onto the ground.
+          </p>
+          <Link className="text-link" to="/owner/register">
+            Be part of the next innings →
+          </Link>
+        </div>
+        <MatchBall />
+      </section>
       <section className="steps-section">
         <div className="wrap">
           <div className="section-heading">

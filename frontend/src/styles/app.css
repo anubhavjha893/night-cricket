@@ -2524,27 +2524,12 @@ textarea:focus-visible {
 .owner-back-button { min-width: 210px; }
 .owner-closed-art { position: relative; min-height: 350px; display: grid; place-items: center; isolation: isolate; }
 .owner-closed-art::before { content: ""; position: absolute; inset: 10% 0; background: repeating-linear-gradient(90deg, transparent 0 47px, #ffffff09 48px 49px); mask-image: linear-gradient(90deg, transparent, #000 35%, #000 75%, transparent); }
-.owner-orbit { position: absolute; border: 1px solid #d3e6cf2a; border-radius: 50%; }
-.owner-orbit-outer { width: 310px; height: 310px; }
-.owner-orbit-inner { width: 244px; height: 244px; border-style: dashed; transform: rotate(20deg); }
-.owner-ball { position: relative; width: 172px; height: 172px; border-radius: 50%; background: radial-gradient(circle at 30% 28%, #ffb189, #da6236 48%, #812c1f 86%); box-shadow: inset -18px -20px 24px #4a170d88, 0 23px 38px #0008, 0 0 80px #ff753e1c; animation: owner-float 5s ease-in-out infinite; }
-.owner-ball-seam { position: absolute; inset: 9px 55px; border: 3px dashed #f7c39c; border-top-color: transparent; border-bottom-color: transparent; border-radius: 50%; transform: rotate(-25deg); opacity: .8; }
-.owner-ball-seam::after { content: ""; position: absolute; inset: -8px 23px; border: 2px solid #f7c39caa; border-top-color: transparent; border-bottom-color: transparent; border-radius: 50%; }
-.owner-art-mark { position: absolute; top: 13%; right: 15%; width: 48px; height: 48px; display: grid; place-items: center; border: 1px solid #53604f; border-radius: 50%; color: #ffad81; background: #263328; }
-.owner-art-caption { position: absolute; bottom: 13%; color: #b9c9b8; font-size: 11px; font-weight: 700; letter-spacing: 2.3px; }
 @keyframes owner-rise { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
-@keyframes owner-float { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-12px) rotate(4deg); } }
 @media (max-width: 750px) {
   .owner-heading { align-items: start; flex-direction: column; gap: 16px; }
   .owner-closed-card { grid-template-columns: 1fr; }
   .owner-closed-art { min-height: 245px; margin-top: -30px; }
-  .owner-orbit-outer { width: 220px; height: 220px; }
-  .owner-orbit-inner { width: 175px; height: 175px; }
-  .owner-ball { width: 125px; height: 125px; }
-  .owner-ball-seam { inset: 7px 40px; }
-  .owner-art-mark { right: 22%; }
-  .owner-art-caption { bottom: 5%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .owner-heading, .owner-closed-card, .owner-ball { animation: none; }
+  .owner-heading, .owner-closed-card { animation: none; }
 }

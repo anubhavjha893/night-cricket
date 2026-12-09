@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { CalendarDays, CheckCircle2, Trophy, X } from "lucide-react";
+import { CalendarDays, CheckCircle2, X } from "lucide-react";
 import { api, API_BASE } from "../services/api";
 import { Alert } from "../components/common/Alert";
 import { Loading } from "../components/common/Loading";
 import { OwnerRegistrationFlow } from "../components/forms/OwnerRegistrationFlow";
 import { OwnerReceipt } from "../components/common/OwnerReceipt";
+import { MatchBall } from "../components/common/MatchBall";
 import "../styles/owner-registration.css";
 
 export function OwnerRegister() {
@@ -189,16 +190,8 @@ export function OwnerRegister() {
               Back to tournament
             </Link>
           </div>
-          <div className="owner-closed-art" aria-hidden="true">
-            <div className="owner-orbit owner-orbit-outer" />
-            <div className="owner-orbit owner-orbit-inner" />
-            <div className="owner-ball">
-              <span className="owner-ball-seam" />
-            </div>
-            <span className="owner-art-mark">
-              <Trophy size={24} />
-            </span>
-            <span className="owner-art-caption">THE NEXT INNINGS AWAITS</span>
+          <div className="owner-closed-art">
+            <MatchBall />
           </div>
         </div>
       ) : (
