@@ -6,7 +6,7 @@ import request from "supertest";
 import { randomBytes, randomUUID } from "node:crypto";
 import { createApp } from "../src/app.js";
 import { initializeDatabase } from "../src/config/database.js";
-import { Player, Settings, Owner } from "../src/models/index.js";
+import { Player, Settings, Owner, OwnerSettings } from "../src/models/index.js";
 
 const env = {
   NODE_ENV: "test",
@@ -1046,4 +1046,110 @@ test("Ads & WhatsApp settings save separately, preserve payment settings and cac
     String(afterPaymentSave.body.advertisementPosterId),
     String(communication.body.advertisementPosterId),
   );
+});
+
+test("owner submissions enforce eight seats, including concurrent requests and corrections", async () => {
+  const oldSettings = await OwnerSettings.findById("owner").lean();
+  const originalIds = (await Owner.find().select("_id")).map(
+    (owner) => owner._id,
+  );
+  const active = { status: { $in: ["pending", "approved"] } };
+  const submit = (phone) =>
+    request(app)
+      .post("/api/owners/registrations")
+      .field("name", "Capacity Owner")
+      .field("teamName", "Capacity Team")
+      .field("age", "25")
+      .field("phone", phone)
+      .field("address", "Tenughat, Bokaro, Jharkhand 829123")
+      .field("declaration", "true")
+      .attach("photo", png, "owner.png")
+      .attach("paymentProof", png, "proof.png");
+  const decide = (owner, status, revision = 0) =>
+    admin
+      .patch(`/api/admin/owners/${owner._id}/decision`)
+      .send({
+        status,
+        reason: "Payment is unreadable",
+        submissionRevision: revision,
+      });
+  const config = async () =>
+    (await request(app).get("/api/owners/config").expect(200)).body
+      .registration;
+  try {
+    await OwnerSettings.updateOne(
+      { _id: "owner" },
+      {
+        $set: {
+          registrationMode: "open",
+          payeeName: "Owner Payee",
+          upiId: "owner@bank",
+        },
+      },
+    );
+    // Existing registrations without slot numbers must also consume capacity.
+    const count = await Owner.countDocuments(active);
+    for (let index = count; index < 7; index += 1) {
+      await Owner.create({
+        name: "Legacy Owner",
+        age: 25,
+        phone: `985000000${index}`,
+        address: "Tenughat, Bokaro, Jharkhand",
+        photoId: new mongoose.Types.ObjectId(),
+        paymentProofId: new mongoose.Types.ObjectId(),
+      });
+    }
+    assert.equal((await config()).remaining, 1);
+    const results = await Promise.all([
+      submit("9840000001"),
+      submit("9840000002"),
+      submit("9840000003"),
+    ]);
+    assert.equal(results.filter((result) => result.status === 201).length, 1);
+    assert.equal(results.filter((result) => result.status === 409).length, 2);
+    assert.equal(await Owner.countDocuments(active), 8);
+    assert.equal((await config()).isOpen, false);
+    assert.equal((await config()).remaining, 0);
+    assert.match((await config()).message, /8825170314/);
+    const winner = results.find((result) => result.status === 201).body;
+    const owner = await Owner.findOne({
+      registrationId: winner.registrationId,
+    });
+    await decide(owner, "rejected").expect(200);
+    assert.equal((await config()).isOpen, true);
+    assert.equal((await config()).remaining, 1);
+    await decide(owner, "rejected").expect(409);
+    assert.equal((await config()).remaining, 1);
+    const correction = (
+      await admin
+        .post(`/api/admin/owners/${owner._id}/correction-link`)
+        .expect(200)
+    ).body;
+    await submit("9840000004").expect(201);
+    const correct = () =>
+      request(app)
+        .post(`/api/owners/registrations/${owner.registrationId}/correction`)
+        .set("X-Owner-Correction-Token", correction.token)
+        .set("Idempotency-Key", randomUUID())
+        .field("name", owner.name)
+        .field("teamName", owner.teamName)
+        .field("age", "25")
+        .field("phone", owner.phone)
+        .field("address", owner.address)
+        .field("declaration", "true")
+        .field("submissionRevision", "0");
+    await correct().expect(409);
+    const replacement = await Owner.findOne({ phone: "9840000004" });
+    await decide(replacement, "rejected").expect(200);
+    await correct().expect(200);
+    await decide(owner, "approved", 1).expect(200);
+    assert.equal((await config()).remaining, 0);
+    assert.equal((await config()).isOpen, false);
+    await submit("9840000005").expect(409);
+    assert.equal(await Owner.countDocuments(active), 8);
+  } finally {
+    await Owner.deleteMany({ _id: { $nin: originalIds } });
+    const { _id, ...settings } = oldSettings;
+    await OwnerSettings.updateOne({ _id }, { $set: settings });
+  }
 });

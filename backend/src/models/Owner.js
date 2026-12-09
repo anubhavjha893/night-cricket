@@ -23,6 +23,7 @@ const ownerSchema = new Schema(
     submissionRevision: { type: Number, default: 0 },
     lastResubmissionKey: { type: String, select: false },
     paymentAmount: { type: Number, default: 1100 },
+    registrationSeat: { type: Number, min: 1, max: 8 },
     status: {
       type: String,
       enum: ["pending", "approved", "rejected"],
@@ -36,5 +37,15 @@ const ownerSchema = new Schema(
   { timestamps: true },
 );
 ownerSchema.index({ createdAt: -1 });
+ownerSchema.index(
+  { registrationSeat: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      registrationSeat: { $type: "number" },
+      status: { $in: ["pending", "approved"] },
+    },
+  },
+);
 export const Owner =
   mongoose.models.Owner || mongoose.model("Owner", ownerSchema);

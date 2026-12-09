@@ -11,6 +11,11 @@ import { paymentQr } from "../services/qr.service.js";
 import { fail } from "../utils/http-error.js";
 import { idIsValid } from "../utils/object-id.js";
 import { createHash, randomBytes } from "node:crypto";
+import {
+  ownerCapacity,
+  withOwnerSeat,
+  OWNER_FULL_MESSAGE,
+} from "../services/owner-capacity.service.js";
 
 const dateTime = z.string().refine((value) => {
   if (!value) return true;
@@ -180,34 +185,37 @@ export async function resubmitOwner(req, res) {
       : owner.paymentProofId;
     if (proof) saved.push(paymentProofId);
     const photoEditToken = randomBytes(32).toString("hex");
-    const updated = await Owner.findOneAndUpdate(
-      {
-        _id: owner._id,
-        status: "rejected",
-        ...ownerRevisionFilter(parsed.data.submissionRevision),
-        photoId: owner.photoId,
-        paymentProofId: owner.paymentProofId,
-      },
-      {
-        $set: {
-          name: parsed.data.name,
-          teamName: parsed.data.teamName,
-          age: parsed.data.age,
-          address: parsed.data.address,
-          photoId,
-          paymentProofId,
-          status: "pending",
-          rejectionReason: "",
-          lastResubmissionKey: key,
-          photoEditTokenHash: createHash("sha256")
-            .update(photoEditToken)
-            .digest("hex"),
-          photoEditExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    const updated = await withOwnerSeat((registrationSeat) =>
+      Owner.findOneAndUpdate(
+        {
+          _id: owner._id,
+          status: "rejected",
+          ...ownerRevisionFilter(parsed.data.submissionRevision),
+          photoId: owner.photoId,
+          paymentProofId: owner.paymentProofId,
         },
-        $unset: { reviewedAt: 1, reviewedBy: 1 },
-        $inc: { submissionRevision: 1 },
-      },
-      { returnDocument: "after", runValidators: true },
+        {
+          $set: {
+            name: parsed.data.name,
+            teamName: parsed.data.teamName,
+            age: parsed.data.age,
+            address: parsed.data.address,
+            photoId,
+            paymentProofId,
+            status: "pending",
+            registrationSeat,
+            rejectionReason: "",
+            lastResubmissionKey: key,
+            photoEditTokenHash: createHash("sha256")
+              .update(photoEditToken)
+              .digest("hex"),
+            photoEditExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+          },
+          $unset: { reviewedAt: 1, reviewedBy: 1 },
+          $inc: { submissionRevision: 1 },
+        },
+        { returnDocument: "after", runValidators: true },
+      ),
     );
     if (!updated) {
       const current = await Owner.findById(owner._id).select(
@@ -298,9 +306,17 @@ function windowFor(settings, now) {
 export async function getOwnerConfig(req, res) {
   const settings = await OwnerSettings.findById("owner").lean();
   if (!settings) throw fail(503, "Owner registration is being configured.");
+  const capacity = await ownerCapacity();
+  const registration = windowFor(settings, req.ownerNow());
   res.json({
     fee: 1100,
-    registration: windowFor(settings, req.ownerNow()),
+    registration: {
+      ...registration,
+      ...capacity,
+      ...(capacity.isFull
+        ? { isOpen: false, message: OWNER_FULL_MESSAGE }
+        : {}),
+    },
     payment: {
       configured: Boolean(settings.qrFileId || settings.upiId),
       uploadedQr: Boolean(settings.qrFileId),
@@ -332,6 +348,7 @@ export async function registerOwner(req, res) {
     throw fail(409, "Owner registration is currently closed.");
   if (!settings.qrFileId && !settings.upiId)
     throw fail(503, "Owner payment is not configured.");
+  if ((await ownerCapacity()).isFull) throw fail(409, OWNER_FULL_MESSAGE);
   const parsed = registrationSchema.safeParse(req.body);
   if (!parsed.success)
     return res.status(400).json({
@@ -354,17 +371,20 @@ export async function registerOwner(req, res) {
     photoId = await saveImage(photo, "owner-photo");
     paymentProofId = await saveImage(proof, "owner-payment-proof");
     const photoEditToken = randomBytes(32).toString("hex");
-    const owner = await Owner.create({
-      ...parsed.data,
-      declaration: undefined,
-      photoId,
-      paymentProofId,
-      paymentAmount: 1100,
-      photoEditTokenHash: createHash("sha256")
-        .update(photoEditToken)
-        .digest("hex"),
-      photoEditExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
-    });
+    const owner = await withOwnerSeat((registrationSeat) =>
+      Owner.create({
+        ...parsed.data,
+        registrationSeat,
+        declaration: undefined,
+        photoId,
+        paymentProofId,
+        paymentAmount: 1100,
+        photoEditTokenHash: createHash("sha256")
+          .update(photoEditToken)
+          .digest("hex"),
+        photoEditExpiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+      }),
+    );
     res.status(201).json({
       registrationId: owner.registrationId,
       name: owner.name,

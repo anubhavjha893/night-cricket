@@ -173,6 +173,11 @@ export function OwnerRegister() {
               <em>is closed.</em>
             </h2>
             <p>{config.registration.message}</p>
+            {config.registration.isFull && (
+              <a className="text-link" href="tel:8825170314">
+                Contact committee: 8825170314
+              </a>
+            )}
             <div className="owner-closed-note">
               <CalendarDays size={21} aria-hidden="true" />
               <span>
