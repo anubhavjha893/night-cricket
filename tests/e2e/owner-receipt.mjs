@@ -453,11 +453,11 @@ try {
   await admin.getByRole("button", { name: /All registrations/ }).waitFor();
   assert.match(
     await admin.getByRole("button", { name: /All registrations/ }).innerText(),
-    /₹1,100/,
+    /₹1,600/,
   );
   assert.match(
     await admin.getByRole("button", { name: /Team owners/ }).innerText(),
-    /₹1,100/,
+    /₹1,600/,
   );
   assert.match(
     await admin.getByRole("button", { name: /Players/ }).innerText(),
@@ -633,7 +633,7 @@ try {
   await admin.getByText("Approved after rejection").waitFor();
   assert.match(
     await admin.getByRole("button", { name: /Team owners/ }).innerText(),
-    /₹2,200/,
+    /₹3,200/,
   );
   await admin.screenshot({
     path: join(receiptFolder, "overview-after-correction.png"),

@@ -155,7 +155,7 @@ export function OwnerRegister() {
           <p>Step into the game as a team owner.</p>
         </div>
         <span className="owner-fee-pill">
-          OWNER ENTRY <strong>₹1100</strong>
+          OWNER ENTRY <strong>₹1600</strong>
         </span>
       </div>
       {error && <Alert>{error}</Alert>}

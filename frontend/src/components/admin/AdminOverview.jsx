@@ -201,7 +201,7 @@ export function AdminOverview() {
             ))}
           </div>
           <p className="small-note collection-note">
-            Approved collection counts ₹150 per approved player and ₹1100 per
+            Approved collection counts ₹150 per approved player and ₹1600 per
             approved owner. Each registration is counted once, including
             approvals after correction.
           </p>

@@ -156,10 +156,133 @@ test("public configuration uses the exact supplied payment account and registrat
   assert.ok(qr.body.length > 1000);
 });
 
+test("same player details can register as owner; eight pending owner submissions close only owner registration", async () => {
+  const oldOwnerSettings = await OwnerSettings.findById("owner").lean();
+  const oldPlayerSettings = await Settings.findById("tournament").lean();
+  const phones = Array.from(
+    { length: 10 },
+    (_, index) => `98300000${String(index).padStart(2, "0")}`,
+  );
+  const data = payload({ phone: phones[0] });
+  const client = request.agent(app).set("Origin", "http://localhost:5173");
+  const submitOwner = (phone) =>
+    client
+      .post("/api/owners/registrations")
+      .field("name", data.name)
+      .field("teamName", "Shared Details Team")
+      .field("age", data.age)
+      .field("phone", phone)
+      .field("address", data.address)
+      .field("declaration", "true")
+      .attach("photo", png, "photo.png")
+      .attach("paymentProof", png, "proof.png");
+  const capacity = async () =>
+    (await request(app).get("/api/owners/config").expect(200)).body
+      .registration;
+  try {
+    await Settings.updateOne(
+      { _id: "tournament" },
+      { $set: { registrationMode: "open" } },
+    );
+    await OwnerSettings.updateOne(
+      { _id: "owner" },
+      {
+        $set: {
+          registrationMode: "open",
+          payeeName: "Owner Payee",
+          upiId: "owner@bank",
+        },
+      },
+    );
+    assert.equal((await register(client, data)).status, 201);
+    const originalPlayer = (await client.get("/api/player/me").expect(200))
+      .body;
+    await submitOwner(data.phone).expect(201);
+    const owner = await Owner.findOne({ phone: data.phone });
+    assert.equal(owner.name, originalPlayer.name);
+    assert.equal(owner.age, originalPlayer.age);
+    assert.equal(owner.address, originalPlayer.address);
+    assert.equal(owner.phone, originalPlayer.phone);
+    assert.notEqual(String(owner._id), String(originalPlayer._id));
+    assert.notEqual(owner.registrationId, originalPlayer.registrationId);
+    assert.equal(owner.status, "pending");
+    assert.equal((await capacity()).submitted, 1);
+    // Duplicate protection is within the owner flow, not across player/owner.
+    await submitOwner(data.phone).expect(409);
+    assert.equal((await capacity()).submitted, 1);
+    for (const phone of phones.slice(1, 8))
+      await submitOwner(phone).expect(201);
+    assert.equal(await Owner.countDocuments({ status: "pending" }), 8);
+    const full = await capacity();
+    assert.equal(full.submitted, 8);
+    assert.equal(full.remaining, 0);
+    assert.equal(full.isOpen, false);
+    assert.match(full.message, /8825170314/);
+    await submitOwner(phones[8]).expect(409);
+    // Full owner capacity must not close player registration, even for someone
+    // who has already submitted an owner form using the same phone/details.
+    const otherClient = request
+      .agent(app)
+      .set("Origin", "http://localhost:5173");
+    assert.equal(
+      (await register(otherClient, payload({ phone: phones[1] }))).status,
+      201,
+    );
+    assert.equal(
+      (await request(app).get("/api/config").expect(200)).body.registration
+        .isOpen,
+      true,
+    );
+    await admin
+      .patch(`/api/admin/owners/${owner._id}/decision`)
+      .send({ status: "approved", submissionRevision: 0 })
+      .expect(200);
+    assert.equal(
+      (await client.get("/api/player/me").expect(200)).body.status,
+      "pending",
+    );
+    assert.equal((await capacity()).remaining, 0);
+    await admin
+      .patch(`/api/admin/players/${originalPlayer._id}/decision`)
+      .send({ status: "rejected", reason: "Player payment needs correction" })
+      .expect(200);
+    assert.equal((await Owner.findById(owner._id)).status, "approved");
+    assert.equal((await capacity()).remaining, 0);
+    const rejectedOwner = await Owner.findOne({ phone: phones[1] });
+    await admin
+      .patch(`/api/admin/owners/${rejectedOwner._id}/decision`)
+      .send({
+        status: "rejected",
+        reason: "Owner payment needs correction",
+        submissionRevision: 0,
+      })
+      .expect(200);
+    assert.equal(
+      (await otherClient.get("/api/player/me").expect(200)).body.status,
+      "pending",
+    );
+    assert.equal((await capacity()).remaining, 1);
+    assert.equal((await capacity()).isOpen, true);
+    await submitOwner(phones[8]).expect(201);
+    await submitOwner(phones[9]).expect(409);
+    assert.equal((await capacity()).submitted, 8);
+  } finally {
+    await Owner.deleteMany({ phone: { $in: phones } });
+    await Player.deleteMany({ phone: { $in: phones } });
+    for (const [model, snapshot] of [
+      [OwnerSettings, oldOwnerSettings],
+      [Settings, oldPlayerSettings],
+    ]) {
+      const { _id, ...settings } = snapshot;
+      await model.updateOne({ _id }, { $set: settings });
+    }
+  }
+});
+
 test("owner flow keeps its payment and review separate from player registration", async () => {
   const initial = await request(app).get("/api/owners/config").expect(200);
   assert.equal(initial.body.registration.isOpen, false);
-  assert.equal(initial.body.fee, 1100);
+  assert.equal(initial.body.fee, 1600);
   const settings = (await admin.get("/api/admin/owners/settings").expect(200))
     .body;
   const ownerSettings = {
@@ -209,7 +332,7 @@ test("owner flow keeps its payment and review separate from player registration"
     { $unset: { submissionRevision: "" } },
   );
   assert.equal(owner.status, "pending");
-  assert.equal(owner.paymentAmount, 1100);
+  assert.equal(owner.paymentAmount, 1600);
   await request(app)
     .put(`/api/owners/registrations/${owner.registrationId}/photo`)
     .set("X-Owner-Edit-Token", "a".repeat(64))
@@ -254,7 +377,7 @@ test("owner flow keeps its payment and review separate from player registration"
     .expect(409);
   assert.equal(
     (await admin.get("/api/admin/owners/summary").expect(200)).body
-      .approvedCollection >= 1100,
+      .approvedCollection >= 1600,
     true,
   );
   await admin
@@ -1066,13 +1189,11 @@ test("owner submissions enforce eight seats, including concurrent requests and c
       .attach("photo", png, "owner.png")
       .attach("paymentProof", png, "proof.png");
   const decide = (owner, status, revision = 0) =>
-    admin
-      .patch(`/api/admin/owners/${owner._id}/decision`)
-      .send({
-        status,
-        reason: "Payment is unreadable",
-        submissionRevision: revision,
-      });
+    admin.patch(`/api/admin/owners/${owner._id}/decision`).send({
+      status,
+      reason: "Payment is unreadable",
+      submissionRevision: revision,
+    });
   const config = async () =>
     (await request(app).get("/api/owners/config").expect(200)).body
       .registration;

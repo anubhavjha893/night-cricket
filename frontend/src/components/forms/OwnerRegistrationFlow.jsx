@@ -164,7 +164,7 @@ export function OwnerRegistrationFlow({
     if (!photo && !correction?.hasPhoto)
       nextErrors.photo = "Upload your profile photo.";
     if (!paymentProof && !correction?.hasPaymentProof)
-      nextErrors.paymentProof = "Upload your ₹1100 payment screenshot.";
+      nextErrors.paymentProof = "Upload your ₹1600 payment screenshot.";
     if (!declaration)
       nextErrors.declaration = "Accept the declaration before submitting.";
     if (Object.keys(nextErrors).length)
@@ -230,7 +230,7 @@ export function OwnerRegistrationFlow({
     }
   }
   const upiLink = config.payment.upiId
-    ? `upi://pay?${new URLSearchParams({ pa: config.payment.upiId, pn: config.payment.payeeName, am: "1100", cu: "INR", tn: "UGM owner registration" })}`
+    ? `upi://pay?${new URLSearchParams({ pa: config.payment.upiId, pn: config.payment.payeeName, am: "1600", cu: "INR", tn: "UGM owner registration" })}`
     : "";
 
   return (
@@ -273,7 +273,7 @@ export function OwnerRegistrationFlow({
         <div className="sidebar-summary">
           <div>
             <span>Owner entry fee</span>
-            <strong>₹1100</strong>
+            <strong>₹1600</strong>
           </div>
           <p>Venue: Tenughat Golden Jubilee Ground</p>
           <p>Approval follows organiser review.</p>
@@ -414,11 +414,11 @@ export function OwnerRegistrationFlow({
                 <div className="owner-payment-stage">
                   <div className="owner-payment-card">
                     <span className="eyebrow">OWNER ENTRY FEE</span>
-                    <strong>₹1100</strong>
+                    <strong>₹1600</strong>
                     {config.payment.configured && !qrFailed ? (
                       <img
                         src={`${API_BASE}${config.payment.qrUrl}`}
-                        alt="₹1100 owner registration payment QR"
+                        alt="₹1600 owner registration payment QR"
                         onError={() => setQrFailed(true)}
                       />
                     ) : (
@@ -465,7 +465,7 @@ export function OwnerRegistrationFlow({
                 <>
                   <FileUpload
                     id="owner-proof"
-                    label="₹1100 payment screenshot"
+                    label="₹1600 payment screenshot"
                     file={paymentProof}
                     error={errors.paymentProof}
                     onChange={(file, message) => {
@@ -508,7 +508,7 @@ export function OwnerRegistrationFlow({
                       </div>
                       <div>
                         <dt>Owner entry</dt>
-                        <dd>₹1100 · payment proof submitted for review</dd>
+                        <dd>₹1600 · payment proof submitted for review</dd>
                       </div>
                     </dl>
                     <button

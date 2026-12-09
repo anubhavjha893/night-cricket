@@ -164,7 +164,7 @@ export async function getAdminSummary(req, res) {
   };
   const owners = {
     ...ownerTotals,
-    approvedCollection: ownerTotals.approved * 1100,
+    approvedCollection: ownerTotals.approved * 1600,
     reapprovedOwners: ownerResult?.reapprovedOwners || [],
   };
   const all = Object.fromEntries(

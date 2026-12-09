@@ -22,7 +22,7 @@ const ownerSchema = new Schema(
     correctionExpiresAt: Date,
     submissionRevision: { type: Number, default: 0 },
     lastResubmissionKey: { type: String, select: false },
-    paymentAmount: { type: Number, default: 1100 },
+    paymentAmount: { type: Number, default: 1600 },
     registrationSeat: { type: Number, min: 1, max: 8 },
     status: {
       type: String,

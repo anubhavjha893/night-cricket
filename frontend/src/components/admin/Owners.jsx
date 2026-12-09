@@ -312,7 +312,7 @@ export function Owners() {
           <p className="eyebrow">TEAM OWNER DESK</p>
           <h2>Owner registrations</h2>
           <p>
-            Review applications, verify ₹1100 payments, and manage the separate
+            Review applications, verify ₹1600 payments, and manage the separate
             owner registration window.
           </p>
         </div>
@@ -595,7 +595,7 @@ export function Owners() {
                 <div className="payment-review owner-payment-review">
                   <h3>
                     Payment verification{" "}
-                    <strong>₹{selected.paymentAmount || 1100}</strong>
+                    <strong>₹{selected.paymentAmount || 1600}</strong>
                   </h3>
                   <PrivateImage
                     id={selected.paymentProofId}
@@ -616,7 +616,7 @@ export function Owners() {
                         onChange={(e) => setVerified(e.target.checked)}
                       />
                       <span>
-                        I verified the owner details and ₹1100 payment.
+                        I verified the owner details and ₹1600 payment.
                       </span>
                     </label>
                     {rejecting && (
@@ -767,7 +767,7 @@ export function Owners() {
                 maxLength={100}
               />
               <h3 className="owner-settings-group-title">
-                Owner payment · ₹1100
+                Owner payment · ₹1600
               </h3>
               <Field
                 id="owner-upi"
@@ -800,7 +800,7 @@ export function Owners() {
                     src={`${API_BASE}/api/owners/payment/qr?v=${settings.updatedAt}`}
                     alt="Current owner payment QR"
                   />
-                  <span>₹1100 owner payment QR</span>
+                  <span>₹1600 owner payment QR</span>
                 </div>
               )}
               <h3 className="owner-settings-group-title">

@@ -309,7 +309,7 @@ export async function getOwnerConfig(req, res) {
   const capacity = await ownerCapacity();
   const registration = windowFor(settings, req.ownerNow());
   res.json({
-    fee: 1100,
+    fee: 1600,
     registration: {
       ...registration,
       ...capacity,
@@ -335,7 +335,7 @@ export async function getOwnerQr(req, res) {
   const params = new URLSearchParams({
     pa: settings.upiId,
     pn: settings.payeeName,
-    am: "1100",
+    am: "1600",
     cu: "INR",
     tn: "UGM owner registration",
   });
@@ -378,7 +378,7 @@ export async function registerOwner(req, res) {
         declaration: undefined,
         photoId,
         paymentProofId,
-        paymentAmount: 1100,
+        paymentAmount: 1600,
         photoEditTokenHash: createHash("sha256")
           .update(photoEditToken)
           .digest("hex"),
@@ -504,7 +504,7 @@ export async function getOwnerSummary(req, res) {
     pending,
     approved,
     rejected,
-    approvedCollection: approved * 1100,
+    approvedCollection: approved * 1600,
     reapprovedAfterRejection,
   });
 }
